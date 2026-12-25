@@ -1,0 +1,3891 @@
+
+<!DOCTYPE html>
+
+<html lang="en" class="theme-ritual theme-ritual-dark">
+
+<head>
+
+  <meta charset="utf-8" />
+
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <title>Universal Audio Analyzer — BPM, Key & Stem Splitter</title>
+<meta name="description" content="Free local browser audio analyzer: BPM, key, Camelot, energy, danceability, happiness and acousticness, plus a lightweight mid/side stem splitter with WAV downloads. No uploads." />
+
+
+
+  <!--
+
+    UNIVERSAL SITE BASE v2
+
+    - Single-file drop-in (no external dependencies)
+
+    - FX engine: Ritual / Orbs themes + toggle panel + seed-grid debugger
+
+    - Ads: 3 spots (left / right / sticky) interaction-gated + rotation + ALWAYS >=1 regular
+
+    - EVE: crypto.com-style help widget (deterministic fallback) + doc router → chat → ticket payload
+
+    - Replace only the #appMain content (keep infra intact)
+
+
+
+    Notes:
+
+    - This file is a safe "base template": all sponsor + ticket endpoints are placeholders.
+
+    - When you wire AdSense, replace the "regular ad placeholder" divs with your AdSense tags.
+
+  -->
+
+
+
+  <style>
+
+    :root{
+
+      --bg0:#050308; --bg1:#090513;
+
+      --ink:rgba(255,255,255,.92); --muted:rgba(255,255,255,.70);
+
+      --line:rgba(255,255,255,.14);
+
+      --glass:rgba(0,0,0,.34);
+
+      --radius:22px; --radius2:16px;
+
+      --shadow:rgba(0,0,0,.45);
+
+    }
+
+    html,body{min-height:100%; margin:0; color:var(--ink);
+
+      font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+
+      background:
+
+        radial-gradient(1200px 700px at 50% 0%, rgba(124,55,180,.14), transparent 60%),
+
+        radial-gradient(900px 600px at 70% 20%, rgba(255,130,130,.08), transparent 55%),
+
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+
+      overflow-x:hidden;
+
+    }
+
+    a{color:inherit; text-decoration:none;}
+
+    /* ---------- Layering ---------- */
+
+    #fx-root{position:fixed; inset:0; z-index:1; pointer-events:none;}
+
+    #fx-grid,#fx-runes,#fx-orbs,#fx-glyphs{position:absolute; inset:0; width:100%; height:100%;}
+
+    #fx-grain{position:absolute; inset:0; opacity:.18; mix-blend-mode:overlay;
+
+      background-image:
+
+        radial-gradient(circle at 20% 40%, rgba(255,255,255,.06) 0 1px, transparent 2px),
+
+        radial-gradient(circle at 70% 60%, rgba(255,255,255,.04) 0 1px, transparent 2px),
+
+        radial-gradient(circle at 35% 75%, rgba(255,255,255,.05) 0 1px, transparent 2px);
+
+      background-size:140px 140px; filter:blur(.2px);
+
+    }
+
+    #fx-vignette{position:absolute; inset:0; pointer-events:none; opacity:.80; mix-blend-mode:multiply;
+
+      background: radial-gradient(900px 600px at 50% 35%, rgba(0,0,0,0) 0%, rgba(0,0,0,.38) 55%, rgba(0,0,0,.86) 100%);
+
+    }
+
+
+
+    #site-root{position:relative; z-index:2;}
+
+
+
+    /* ---------- Topbar ---------- */
+
+    .topbar{
+
+      position:sticky; top:0; z-index:120;
+
+      backdrop-filter: blur(16px);
+
+      background: rgba(0,0,0,.26);
+
+      border-bottom:1px solid rgba(255,255,255,.10);
+
+      display:flex; align-items:center; justify-content:space-between;
+
+      padding:14px 22px; gap:14px;
+
+    }
+
+    .brand{display:flex; align-items:center; gap:12px;}
+
+    .sigil{
+
+      width:38px;height:38px;border-radius:14px; display:grid; place-items:center;
+
+      background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.14);
+
+      box-shadow:0 12px 40px rgba(0,0,0,.28);
+
+      user-select:none;
+
+    }
+
+    .brandName{font-weight:900; letter-spacing:.02em;}
+
+    .brandTag{font-size:12px; opacity:.22; margin-top:2px;}
+
+    .nav{display:flex; gap:10px; font-size:13px; opacity:.7; flex-wrap:wrap;}
+
+    .nav a{padding:8px 10px; border-radius:12px; border:1px solid transparent; opacity:.65;}
+
+    .nav a:hover{border-color:rgba(255,255,255,.14); background:rgba(0,0,0,.20); opacity:1;}
+
+
+
+    /* ---------- Main ---------- */
+
+    main{padding:24px clamp(22px, 4.5vw, 64px) 140px; max-width:1180px; margin:0 auto;}
+
+    .hero{
+
+      border-radius:var(--radius);
+
+      border:1px solid rgba(255,255,255,.12);
+
+      background:linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.14));
+
+      box-shadow:0 24px 80px rgba(0,0,0,.38);
+
+      overflow:hidden;
+
+      position:relative;
+
+    }
+
+    .heroGlow{position:absolute; inset:-80px; opacity:.22; filter:blur(2px);
+
+      background:
+
+        radial-gradient(500px 380px at 25% 20%, rgba(215,160,255,.20), transparent 60%),
+
+        radial-gradient(500px 380px at 75% 30%, rgba(255,130,130,.12), transparent 60%);
+
+    }
+
+    .heroInner{position:relative; padding:26px;}
+
+    h1{font-size:clamp(34px,5vw,54px); line-height:1.03; margin:0 0 12px;}
+
+    .lead{font-size:16px; line-height:1.6; color:var(--muted); margin:0 0 16px;}
+
+    .badgeRow{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;}
+
+    .badge{
+
+      padding:8px 10px; border-radius:999px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.22);
+
+      font-size:12px; opacity:.75;
+
+    }
+
+    .btn{
+
+      border-radius:16px; padding:10px 12px;
+
+      border:1px solid rgba(255,255,255,.16);
+
+      background:rgba(0,0,0,.22); color:var(--ink);
+
+      cursor:pointer; display:inline-flex; align-items:center; gap:10px;
+
+      transition:transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+
+      user-select:none;
+
+    }
+
+    .btn:hover{transform:translateY(-1px); filter:drop-shadow(0 0 18px rgba(215,160,255,.15));}
+
+    .btn.primary{
+
+      background:linear-gradient(180deg, rgba(215,160,255,.18), rgba(0,0,0,.24));
+
+      border-color:rgba(215,160,255,.28);
+
+      box-shadow:0 18px 80px rgba(215,160,255,.10);
+
+    }
+
+    .row{display:flex; gap:10px; flex-wrap:wrap;}
+
+
+
+    /* ---------- Corner controls ---------- */
+
+    .controls{position:fixed; right:16px; bottom:16px; display:flex; gap:10px; z-index:220;}
+
+    .ctlBtn{
+
+      width:44px; height:44px; border-radius:14px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.55); color:#fff;
+
+      display:grid; place-items:center; cursor:pointer;
+
+    }
+
+
+
+    
+
+    /* ---------- Support pill ---------- */
+
+    #supportPill:hover{transform:translateY(-1px); filter:drop-shadow(0 0 18px rgba(215,160,255,.14));}
+
+    #supportPill:active{transform:translateY(0px) scale(.99);}
+
+    #supportPill small{opacity:.65; font-size:11px; letter-spacing:.04em;}
+
+    body.modal-open #supportPill{opacity:.86;}
+
+    
+
+
+
+
+
+    /* ---------- Settings panel ---------- */
+
+    .panel{
+
+      position:fixed; right:16px; bottom:70px;
+
+      width:min(380px, 92vw); max-height:50vh;
+
+      overflow:hidden;
+
+      border-radius:18px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.62);
+
+      backdrop-filter: blur(12px);
+
+      z-index:230;
+
+      display:block; /* keep mounted for smooth transitions */
+
+      opacity:0; visibility:hidden; pointer-events:none;
+
+      transform: translateY(12px) scale(.99);
+
+      transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+
+    }
+
+    .panel.open{opacity:1; visibility:visible; pointer-events:auto; transform: translateY(0) scale(1);}
+
+    .panel.open{display:block;}
+
+    .panelScroll{max-height:50vh; overflow:auto; padding:12px;}
+
+    .panelHd{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px; border-bottom:1px solid rgba(255,255,255,.10);}
+
+    .panelTitle{font-weight:900;}
+
+    .panelDivider{height:1px; background:linear-gradient(90deg, transparent, rgba(255,255,255,.14), transparent); margin:10px 0;}
+
+    .panelSectionTitle{font-size:12px; opacity:.7; letter-spacing:.12em;}
+
+    .toggleRow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.08);}
+
+    .toggleRow:last-child{border-bottom:none;}
+
+    input[type="checkbox"]{width:20px; height:20px; accent-color: #b79cff;}
+
+    input[type="range"]{width:160px;}
+
+    .tinyLabel{opacity:.7; letter-spacing:.12em; font-size:10px; margin-top:10px;}
+
+    pre.debugBox{
+
+      display:none;
+
+      white-space:pre-wrap;
+
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      font-size:12px; line-height:1.25;
+
+      padding:10px; margin:8px 0 0 0;
+
+      border-radius:12px;
+
+      background:rgba(0,0,0,.35);
+
+      border:1px solid rgba(255,255,255,.12);
+
+      color:rgba(255,255,255,.86);
+
+    }
+
+
+
+    /* ---------- Ads (placeholders) ---------- */
+
+    .adSpot{
+
+      position:fixed;
+
+      z-index:200;
+
+      border-radius:18px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.55);
+
+      backdrop-filter: blur(10px);
+
+      overflow:hidden;
+
+      display:none; /* interaction-gated */
+
+      width: 280px;
+
+      height: 200px;
+
+      pointer-events:auto;
+
+    }
+
+    .adSpot[data-kind="regular"]{outline:1px solid rgba(255,255,255,.10);}
+
+    .adSpot[data-kind="sponsored"]{outline:1px solid rgba(215,160,255,.24);}
+
+    .adLabel{font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.65; text-align:center; padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.10);}
+
+    .adBody{height: calc(100% - 36px); display:grid; place-items:center; padding:8px; text-align:center; color:rgba(255,255,255,.82); font-size:13px;}
+
+    .adMini{font-size:12px; opacity:.75; padding:0 10px;}
+
+
+
+    /* positions */
+
+    #adLeft{left:12px; top:96px;}
+
+    #adRight{right:12px; top:96px;}
+
+    #adSticky{
+
+      left:50%; transform:translateX(-50%);
+
+      bottom:12px;
+
+      width:min(640px, calc(100vw - 24px));
+
+      height:110px;
+
+      border-radius:20px;
+
+    }
+
+    @media (max-width: 860px){
+
+      #adLeft, #adRight{display:none !important;}
+
+    }
+
+
+
+    /* hide flags */
+
+    .hide{display:none !important;}
+
+
+
+/* ---------- Scrim (closes overlays) ---------- */
+
+#uiScrim{
+
+  position:fixed; inset:0; z-index:220;
+
+  background:rgba(0,0,0,.46);
+
+  backdrop-filter: blur(2px);
+
+  opacity:0; visibility:hidden; pointer-events:none;
+
+  transition: opacity .18s ease, visibility .18s ease;
+
+}
+
+#uiScrim.on{opacity:1; visibility:visible; pointer-events:auto;}
+
+
+
+    /* ---------- EVE widget ---------- */
+
+    .eveWidget{
+
+      position:fixed;
+
+      right:16px; bottom:70px;
+
+      width:min(420px, 94vw);
+
+      height:min(560px, 78vh);
+
+      border-radius:20px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.62);
+
+      backdrop-filter: blur(12px);
+
+      z-index:240;
+
+      display:block; /* mounted for smooth transitions */
+
+      overflow:hidden;
+
+      opacity:0; visibility:hidden; pointer-events:none;
+
+      transform: translateY(14px) scale(.99);
+
+      transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+
+    }
+
+    .eveWidget.open{opacity:1; visibility:visible; pointer-events:auto; transform: translateY(0) scale(1);}
+
+    .eveTop{
+
+      display:flex; align-items:center; justify-content:space-between;
+
+      gap:10px;
+
+      padding:12px 12px 10px;
+
+      border-bottom:1px solid rgba(255,255,255,.10);
+
+    }
+
+    .eveTop b{letter-spacing:.02em;}
+
+    .eveTop .mini{font-size:12px; opacity:.65;}
+
+    .eveChat{
+
+      height: calc(100% - 108px);
+
+      overflow:auto;
+
+      padding:12px;
+
+      display:flex; flex-direction:column; gap:10px;
+
+    }
+
+    .eveMsg{display:flex;}
+
+    .eveMsg.user{justify-content:flex-end;}
+
+    .eveBubble{
+
+      max-width: 82%;
+
+      border-radius:16px;
+
+      padding:10px 12px;
+
+      border:1px solid rgba(255,255,255,.12);
+
+      background:rgba(0,0,0,.28);
+
+      color:rgba(255,255,255,.90);
+
+      font-size:13px;
+
+      line-height:1.45;
+
+    }
+
+    .eveMsg.user .eveBubble{background:rgba(215,160,255,.14); border-color:rgba(215,160,255,.22);}
+
+    .eveMsg.sys .eveBubble{opacity:.85;}
+
+    .eveBottom{
+
+      position:absolute; left:0; right:0; bottom:0;
+
+      border-top:1px solid rgba(255,255,255,.10);
+
+      padding:10px;
+
+      background:rgba(0,0,0,.35);
+
+      display:grid;
+
+      grid-template-columns: 1fr auto;
+
+      gap:8px;
+
+    }
+
+    .eveInput{
+
+      width:100%;
+
+      border-radius:14px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.20);
+
+      color:rgba(255,255,255,.92);
+
+      padding:10px 12px;
+
+      outline:none;
+
+    }
+
+    .eveChipRow{display:flex; gap:8px; flex-wrap:wrap; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.08);}
+
+    .eveChip{
+
+      border-radius:999px;
+
+      padding:8px 10px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.20);
+
+      cursor:pointer;
+
+      font-size:12px;
+
+      opacity:.85;
+
+    }
+
+    .eveChip:hover{opacity:1;}
+
+
+
+  
+
+    /* ---------- Layout comfort + overlap-proofing ---------- */
+
+    @media (min-width: 1200px){
+
+      body.ads-sides-on main{padding:24px 340px 140px;}
+
+    }
+
+    body.eve-open #adRight{display:none !important;}
+
+    body.eve-open .controls{right:auto; left:16px;}
+
+    body.sticky-visible #eveWidget{bottom:140px;}
+
+    body.modal-open{overflow:hidden; touch-action:none;}
+
+
+
+
+
+    /* ---------- Bottom dock buttons (match screenshot vibe) ---------- */
+
+    .dockBtn{
+
+      position:fixed;
+
+      bottom:18px;
+
+      z-index:222; /* above scrim (220) */
+
+      padding:8px 12px;
+
+      border-radius:999px;
+
+      border:1px solid rgba(255,255,255,.14);
+
+      background:rgba(0,0,0,.55);
+
+      backdrop-filter: blur(12px);
+
+      color:rgba(255,255,255,.92);
+
+      font-weight:700;
+
+      font-size:12px;
+
+      letter-spacing:.2px;
+
+      cursor:pointer;
+
+      user-select:none;
+
+      box-shadow:0 14px 60px rgba(0,0,0,.35);
+
+      transition: transform 160ms ease, filter 160ms ease, opacity 160ms ease;
+
+    }
+
+    .dockBtn:hover{filter:brightness(1.06);}
+
+    .dockBtn:active{transform:scale(.98);}
+
+    .dockSupport{
+
+      left:18px;
+
+      background:linear-gradient(180deg, rgba(46,190,120,.22), rgba(0,0,0,.55));
+
+      border-color:rgba(46,190,120,.35);
+
+      color:rgba(220,255,240,.96);
+
+    }
+
+    /* keep dock buttons clear of iOS home indicator + very small screens */
+
+    @supports(padding:max(0px)){
+
+      .dockBtn{ bottom: max(18px, env(safe-area-inset-bottom)); }
+
+    }
+
+
+
+
+
+    /* ---------- Support panel (sponsor/supporter window) ---------- */
+
+    #supportPanel{width:360px; max-width:92vw;}
+
+    .panelHeader{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 14px 10px;}
+
+    .panelSub{font-size:11px; color:rgba(255,255,255,.62); margin-top:2px;}
+
+    .supportActions{display:flex; gap:10px; padding:0 14px 10px;}
+
+    .pill.primary{border-color:rgba(255,255,255,.22); background:rgba(255,255,255,.06);}
+
+    .supportCompliance{padding:0 14px 10px;}
+
+    .small{font-size:11px; line-height:1.35; color:rgba(255,255,255,.58);}
+
+    .small.accent{color:rgba(255,210,120,.85);}
+
+    .supportClip{padding:0 14px 12px;}
+
+    .clipBox{
+
+      height:160px; border-radius:14px;
+
+      border:1px solid rgba(255,255,255,.12);
+
+      background:rgba(255,255,255,.04);
+
+      display:flex; align-items:center; justify-content:center;
+
+    }
+
+    .clipLabel{font-size:12px; font-weight:700; color:rgba(255,255,255,.55);}
+
+    .supportFooter{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 14px 14px;}
+
+
+
+
+
+/* =========================================================
+
+   AUDIO ANALYZER UI (scoped classes, built to sit inside Universal Base)
+
+========================================================= */
+
+.aa-header-actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+.aa-btn{
+
+  border:1px solid rgba(255,255,255,.16);
+
+  background:rgba(0,0,0,.22);
+
+  color:var(--ink);
+
+  padding:10px 12px;
+
+  border-radius:14px;
+
+  cursor:pointer;
+
+  font-weight:800;
+
+  font-size:13px;
+
+  letter-spacing:.1px;
+
+}
+
+.aa-btn.ghost{background:transparent; border-color:rgba(255,255,255,.14);}
+
+.aa-btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.aa-card{
+
+  border-radius:var(--radius);
+
+  border:1px solid rgba(255,255,255,.12);
+
+  background:linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,.14));
+
+  box-shadow:0 24px 80px rgba(0,0,0,.30);
+
+  padding:18px;
+
+  margin-bottom:14px;
+
+}
+
+.aa-hero{padding:18px;}
+
+.aa-drop{
+
+  border:1px dashed rgba(183,156,255,.30);
+
+  border-radius:18px;
+
+  padding:22px;
+
+  background: rgba(0,0,0,.18);
+
+}
+
+.aa-drop.dragover{
+
+  border-color: rgba(46,190,120,.90);
+
+  box-shadow: 0 0 0 2px rgba(46,190,120,.16);
+
+}
+
+.aa-drop-inner{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;}
+
+.aa-big{font-size:18px; font-weight:900;}
+
+.aa-small{color:var(--muted); font-size:13px;}
+
+.aa-hint{color:rgba(255,255,255,.60); font-size:12px; max-width:60ch; line-height:1.35;}
+
+.aa-status{margin-top:14px; display:grid; gap:8px;}
+
+.aa-row{display:flex; justify-content:space-between; font-size:13px; gap:10px;}
+
+.aa-label{color:rgba(255,255,255,.55);}
+
+.aa-value{color:rgba(255,255,255,.92);}
+
+.aa-summary{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;}
+
+.hidden{display:none;}
+
+.aa-chip{
+
+  display:flex; gap:8px; align-items:center;
+
+  padding:7px 10px;
+
+  border-radius:999px;
+
+  border:1px solid rgba(255,255,255,.10);
+
+  background: rgba(0,0,0,.18);
+
+  font-size:12px;
+
+}
+
+.aa-k{color:rgba(255,255,255,.60);}
+
+.aa-v{font-variant-numeric: tabular-nums;}
+
+.aa-table-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px;}
+
+.aa-head-right{display:flex; flex-direction:column; align-items:flex-end; gap:8px;}
+
+.aa-search{
+
+  width:min(320px, 52vw);
+
+  padding:10px 12px;
+
+  border-radius:999px;
+
+  border:1px solid rgba(255,255,255,.14);
+
+  background: rgba(0,0,0,.22);
+
+  color:rgba(255,255,255,.92);
+
+  outline:none;
+
+  font-size:13px;
+
+}
+
+.aa-search::placeholder{color:rgba(255,255,255,.45);}
+
+.aa-search:focus{border-color: rgba(200,160,255,.45); box-shadow: 0 0 0 3px rgba(160,90,255,.12);}
+
+@media (max-width:700px){
+
+  .aa-table-head{flex-direction:column; align-items:stretch;}
+
+  .aa-head-right{align-items:stretch;}
+
+  .aa-tiny{text-align:left;}
+
+  .aa-search{width:100%;}
+
+}
+
+
+
+.aa-h2{margin:0; font-size:16px;}
+
+.aa-tiny{color:rgba(255,255,255,.55); font-size:12px; max-width:70ch; line-height:1.3; text-align:right;}
+
+.aa-table{
+
+  border:1px solid rgba(255,255,255,.10);
+
+  border-radius:16px;
+
+  overflow:hidden;
+
+}
+
+.aa-thead,.trow{
+
+  display:grid;
+
+  grid-template-columns: 2.0fr .9fr .7fr .6fr .7fr .7fr .7fr .8fr .8fr;
+
+  gap:10px;
+
+  padding:10px 12px;
+
+  align-items:center;
+
+}
+
+.aa-thead{
+
+  background: rgba(0,0,0,.22);
+
+  color:rgba(255,255,255,.55);
+
+  font-size:12px;
+
+  border-bottom:1px solid rgba(255,255,255,.08);
+
+}
+
+.aa-tbody .trow{
+
+  font-size:13px;
+
+  border-top:1px solid rgba(255,255,255,.06);
+
+  cursor:pointer;
+
+}
+
+.aa-tbody .trow:hover{background: rgba(255,255,255,.04);}
+
+.badge{
+
+  display:inline-flex; align-items:center; justify-content:center;
+
+  padding:4px 8px;
+
+  border-radius:999px;
+
+  border:1px solid rgba(255,255,255,.12);
+
+  background: rgba(0,0,0,.18);
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+.num{font-variant-numeric: tabular-nums;}
+
+@media (max-width: 860px){
+
+  .aa-thead,.trow{grid-template-columns: 1.6fr .9fr .7fr .6fr .7fr .7fr .7fr .8fr .8fr;}
+
+  .aa-tiny{text-align:left;}
+
+}
+
+@media (max-width: 720px){
+
+  .aa-thead,.trow{grid-template-columns: 1.5fr .9fr .7fr .7fr;}
+
+  /* show: Track, Key, BPM, Energy */
+
+  .aa-thead div:nth-child(n+5), .trow div:nth-child(n+5){display:none;}
+
+  .aa-thead div:nth-child(4), .trow div:nth-child(4){display:block;}
+
+  .aa-thead div:nth-child(6), .trow div:nth-child(6){display:block;}
+
+}
+
+
+
+
+
+/* Stem Splitter */
+
+#stemOutputs .stemCard{border:1px solid rgba(255,255,255,.10); border-radius:14px; padding:12px; margin:12px 0; background:rgba(0,0,0,.25)}
+
+#stemOutputs .stemRow{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+
+#stemOutputs .stemMeta{font-size:12px; opacity:.85}
+
+#stemOutputs .stemBtns{display:flex; gap:8px; flex-wrap:wrap}
+
+#stemOutputs audio{width: min(520px, 100%); margin-top:10px}
+
+#stemOutputs .dl{font-size:12px}
+
+select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:6px 10px}
+
+
+
+</style>
+
+</head>
+
+
+
+<body>
+
+  <!-- FX -->
+
+  <div id="fx-root" aria-hidden="true">
+
+    <canvas id="fx-grid"></canvas>
+
+    <canvas id="fx-runes"></canvas>
+
+    <canvas id="fx-orbs"></canvas>
+
+    <div id="fx-glyphs"></div>
+
+    <div id="fx-grain"></div>
+
+    <div id="fx-vignette"></div>
+
+  </div>
+
+
+
+  <!-- Ads -->
+
+  <aside class="adSpot" id="adLeft"  role="complementary" aria-label="Ad left">
+
+    <div class="adLabel">Left Slot</div>
+
+    <div class="adBody" id="adLeftBody">TizWildin Entertainment</div>
+
+  </aside>
+
+  <aside class="adSpot" id="adRight" role="complementary" aria-label="Ad right">
+
+    <div class="adLabel">Right Slot</div>
+
+    <div class="adBody" id="adRightBody">TizWildin Entertainment</div>
+
+  </aside>
+
+  <aside class="adSpot" id="adSticky" role="complementary" aria-label="Ad bottom">
+
+    <div class="adLabel">Bottom Slot</div>
+
+    <div class="adBody" id="adStickyBody">TizWildin Entertainment</div>
+
+  </aside>
+
+
+
+  <!-- Site -->
+
+  <div id="site-root">
+
+    <header class="topbar">
+
+      <div class="brand">
+
+        <div class="sigil">≋</div>
+
+        <div>
+
+          <div class="brandName">Universal Base</div>
+
+          <div class="brandTag">100% local • FX • ads • EVE</div>
+
+        </div>
+
+      </div>
+
+      <div class="aa-header-actions" aria-label="Actions">
+
+    <button id="stemToggleBtn" class="aa-btn ghost" type="button">Stem Splitter</button>
+
+<button id="exportCsvBtn" class="aa-btn ghost" type="button" disabled>Export CSV</button>
+
+  <button id="clearBtn" class="aa-btn ghost" type="button">Clear</button>
+
+</div>
+
+    </header>
+
+
+
+    <main id="appMain">
+
+  <section class="aa-card aa-hero">
+
+    <div class="aa-drop" id="drop" role="button" tabindex="0" aria-label="Drop files here">
+
+      <div class="aa-drop-inner">
+
+        <div class="aa-big">Drop audio files here</div>
+
+        <div class="aa-small">or</div>
+
+        <label class="aa-btn">
+
+          Choose files
+
+          <input id="fileInput" type="file" accept="audio/*" multiple hidden />
+
+        </label>
+
+        <div class="aa-hint">Runs entirely in your browser. No uploads. No WASM. No external dependencies.</div>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="aa-status">
+
+      <div class="aa-row"><span class="aa-label">Engine</span><span id="engine" class="aa-value">Ready</span></div>
+
+      <div class="aa-row"><span class="aa-label">Progress</span><span id="progress" class="aa-value">—</span></div>
+
+    </div>
+
+
+
+    <div id="summary" class="aa-summary hidden">
+
+      <div class="aa-chip"><span class="aa-k">BPM</span><span id="sBpm" class="aa-v">—</span></div>
+
+      <div class="aa-chip"><span class="aa-k">Alt BPM</span><span id="sAltBpm" class="aa-v">—</span></div>
+
+      <div class="aa-chip"><span class="aa-k">Key</span><span id="sKey" class="aa-v">—</span></div>
+
+      <div class="aa-chip"><span class="aa-k">Camelot</span><span id="sCamelot" class="aa-v">—</span></div>
+
+      <div class="aa-chip"><span class="aa-k">Mode</span><span id="sMode" class="aa-v">—</span></div>
+
+      <div class="aa-chip"><span class="aa-k">Confidence</span><span id="sConf" class="aa-v">—</span></div>
+
+    </div>
+
+  </section>
+
+
+
+  <section class="aa-card">
+
+    <div class="aa-table-head">
+
+      <h2 class="aa-h2">Results</h2>
+
+      <div class="aa-head-right">
+
+        <input id="searchBox" class="aa-search" type="search" placeholder="Search tracks…" aria-label="Search tracks" />
+
+        <div class="aa-tiny">Click a row to copy JSON • Shows primary + alt (half/double) • Stats are local heuristics (no server models)</div>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="aa-table">
+
+      <div class="aa-thead">
+
+        <div>Track</div>
+
+        <div>Key</div>
+
+        <div>Camelot</div>
+
+        <div>BPM</div>
+
+        <div>Alt BPM</div>
+
+        <div>Energy</div>
+
+        <div>Dance</div>
+
+        <div>Happy</div>
+
+        <div>Acoustic</div>
+
+      </div>
+
+      <div id="rows" class="aa-tbody"></div>
+
+    </div>
+
+  </section>
+
+
+
+  <div style="display:none"><button id="btnPrimary" type="button"></button><button id="btnFx" type="button"></button></div>
+
+</main>
+
+  </div>
+
+
+
+  <!-- Scrim for panels/widgets -->
+
+  <div id="uiScrim" aria-hidden="true"></div>
+
+
+
+  
+
+  <!-- Support pill (always visible) -->
+
+  <button id="supportDock" class="dockBtn dockSupport" type="button" aria-label="Support us">Support</button>
+
+
+
+
+
+  <!-- Controls -->
+
+  <div class="controls" aria-label="Corner controls">
+
+    <button class="ctlBtn" id="btnTheme" title="Theme">☾</button>
+
+    <button class="ctlBtn" id="btnEVE" title="EVE">E</button>
+
+    <button class="ctlBtn" id="btnSupport" title="Support">?</button>
+
+  </div>
+
+
+
+  <!-- FX panel -->
+
+  <div class="panel" id="fxPanel" role="dialog" aria-label="FX controls" aria-hidden="true">
+
+    <div class="panelHd">
+
+      <div class="panelTitle">FX Controls</div>
+
+      <button class="btn" id="fxClose" type="button">Close</button>
+
+    </div>
+
+    <div class="panelScroll">
+
+      <div class="panelSectionTitle">THEME</div>
+
+      <div class="toggleRow">
+
+        <span>Mode</span>
+
+        <select id="fxThemeSel" class="eveInput" style="max-width:200px;">
+
+          <option value="ritual-dark">Ritual Dark</option>
+
+          <option value="ritual-light">Ritual Light</option>
+
+          <option value="orbs-dark">Orbs Dark</option>
+
+          <option value="orbs-light">Orbs Light</option>
+
+        </select>
+
+      </div>
+
+
+
+      <div class="panelDivider"></div>
+
+      <div class="panelSectionTitle">RITUAL</div>
+
+      <div class="toggleRow"><span>Grid</span><input type="checkbox" id="fxDots" checked></div>
+
+      <div class="toggleRow"><span>Runes</span><input type="checkbox" id="fxRunes" checked></div>
+
+      <div class="toggleRow"><span>Grain</span><input type="checkbox" id="fxGrain" checked></div>
+
+      <div class="toggleRow"><span>Vignette</span><input type="checkbox" id="fxVignette" checked></div>
+
+
+
+      <div class="panelDivider"></div>
+
+      <div class="panelSectionTitle">ORBS</div>
+
+      <div class="toggleRow"><span>Orbs</span><input type="checkbox" id="fxOrbs" checked></div>
+
+      <div class="toggleRow"><span>Glyphs</span><input type="checkbox" id="fxGlyphs" checked></div>
+
+      <div class="toggleRow"><span>Grid Track Orbs</span><input type="checkbox" id="fxOrbsTrackGrid" checked></div>
+
+      <div class="toggleRow"><span>Grid Track Glyphs</span><input type="checkbox" id="fxGlyphsTrackGrid" checked></div>
+
+      <div class="toggleRow"><span>Influence Radius</span><input type="range" id="fxWarpRadius" min="40" max="420" step="1" value="260"></div>
+
+      <div class="toggleRow"><span>Influence Strength</span><input type="range" id="fxWarpStrength" min="0" max="60" step="0.5" value="22"></div>
+
+
+
+      <div class="panelDivider"></div>
+
+      <div class="toggleRow"><span>Reduce-motion safe</span><input type="checkbox" id="fxReduce"></div>
+
+      <div class="toggleRow"><span>Seed grid debugger</span><input type="checkbox" id="fxDebug"></div>
+
+      <button class="btn" id="fxReset" type="button" style="margin-top:10px;">Reset FX</button>
+
+
+
+      <div class="tinyLabel">SEED GRID DEBUGGER</div>
+
+      <pre class="debugBox" id="fxDebugOut"></pre>
+
+    </div>
+
+  </div>
+
+
+
+  <!-- Support corner -->
+
+  
+
+<div class="panel" id="supportPanel" role="dialog" aria-label="Support" aria-hidden="true">
+
+  <header class="panelHeader">
+
+    <div>
+
+      <div class="panelTitle">Support</div>
+
+      <div class="panelSub">Optional • no rewards • keeps the lights on</div>
+
+    </div>
+
+    <button class="pill" data-close="supportPanel" type="button">Close</button>
+
+  </header>
+
+
+
+  <div class="supportActions">
+
+    <button class="pill" id="btnShare" type="button">Share</button>
+
+    <button class="pill primary" id="btnBecomeSupporter" type="button">Become Supporter</button>
+
+    <button class="pill" id="btnDonate" type="button">Donate</button>
+
+  </div>
+
+
+
+  <div class="supportCompliance">
+
+    <div class="small">
+
+      Compliance note: This panel does not incentivize views/ads. If you embed a sponsor clip here, host it yourself (or use a direct sponsor embed). Do not place ad-network “rewarded” units here.
+
+    </div>
+
+  </div>
+
+
+
+  <div class="supportClip">
+
+    <div class="clipBox">
+
+      <div class="clipLabel">Sponsor / Supporter Clip</div>
+
+    </div>
+
+  </div>
+
+
+
+  <div class="supportFooter">
+
+    <div class="small accent" id="supportTimerLabel">30s optional sponsor message timer</div>
+
+    <button class="pill" id="btnSupportTimerStart" type="button">Start</button>
+
+  </div>
+
+</div>
+
+
+
+<div class="panel" id="helpPanel" role="dialog" aria-label="Help" aria-hidden="true">
+
+    <div class="panelHd">
+
+      <div class="panelTitle">Help</div>
+
+      <button class="btn" id="helpClose" type="button">Close</button>
+
+    </div>
+
+    <div class="panelScroll" style="opacity:.85; line-height:1.55;">
+
+      <b>Quick help</b>
+
+      <div style="margin-top:8px;">
+
+        <button class="btn" id="helpOpenEVE" type="button">Open EVE</button>
+
+        <button class="btn" id="helpMakeTicket" type="button">Create ticket (payload)</button>
+
+      </div>
+
+      <div style="margin-top:12px; opacity:.75;">
+
+        Ticket payload is generated locally (no network) so you can wire it to any backend later.
+
+      </div>
+
+      <pre class="debugBox" id="ticketOut" style="display:block; margin-top:12px;"></pre>
+
+    </div>
+
+  </div>
+
+
+
+  
+
+
+
+<div class="panel" id="stemPanel" role="dialog" aria-label="Stem Splitter" aria-hidden="true">
+
+  <div class="panelHd">
+
+    <div class="panelTitle">Stem Splitter</div>
+
+    <button class="panelX" id="stemClose" aria-label="Close" type="button">✕</button>
+
+  </div>
+
+  <div class="panelBody">
+
+    <div class="muted" style="margin-bottom:10px">
+
+      100% local, no uploads. This is a lightweight splitter (not AI) using mid/side + band splitting. Best for quick DJ prep.
+
+    </div>
+
+
+
+    <div class="row2" style="gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap">
+
+      <label class="pill" style="display:flex; gap:8px; align-items:center">
+
+        <span>Mode</span>
+
+        <select id="stemMode" class="aa-input" style="min-width:220px">
+
+          <option value="2">2 stems: Vocals + Instrumental</option>
+
+          <option value="3">3 stems: Bass + Drums/Mid + Other/High</option>
+
+          <option value="4">4 stems: Vocals + Bass + Drums/Mid + Other/High</option>
+
+        </select>
+
+      </label>
+
+
+
+      <label class="pill" style="display:flex; gap:8px; align-items:center">
+
+        <input id="stemNormalize" type="checkbox" checked />
+
+        <span>Normalize stems</span>
+
+      </label>
+
+
+
+      <button id="splitLatestBtn" class="aa-btn" type="button" disabled>Split latest track</button>
+
+    </div>
+
+
+
+    <div class="muted" id="stemStatus">Drop and analyze a track first, then split stems.</div>
+
+
+
+    <div style="margin-top:12px" id="stemOutputs"></div>
+
+  </div>
+
+</div>
+
+
+
+<!-- EVE widget -->
+
+  <div class="eveWidget" id="eveWidget" aria-hidden="true" role="dialog" aria-label="EVE Assistant">
+
+    <div class="eveTop">
+
+      <div>
+
+        <b>EVE</b>
+
+        <div class="mini" id="eveStatus">Help & Assistant (fallback)</div>
+
+      </div>
+
+      <div class="row">
+
+        <button class="btn" id="eveMinBtn" type="button">Min</button>
+
+        <button class="btn" id="eveCloseBtn" type="button">Close</button>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="eveChipRow" id="eveQuick">
+
+      <button class="eveChip" data-q="ads">Ads</button>
+
+      <button class="eveChip" data-q="sponsor">Sponsors</button>
+
+      <button class="eveChip" data-q="payouts">Payouts</button>
+
+      <button class="eveChip" data-q="account">Account</button>
+
+      <button class="eveChip" data-q="support">Support</button>
+
+    </div>
+
+
+
+    <div class="eveChat" id="eveChat"></div>
+
+
+
+    <div class="eveBottom">
+
+      <input class="eveInput" id="eveInput" placeholder="Ask for help… (deterministic fallback)" />
+
+      <button class="btn primary" id="eveSendBtn" type="button">Send</button>
+
+    </div>
+
+  </div>
+
+
+<script>
+/* =========================================================
+   UTIL — seed + rng (deterministic)
+========================================================= */
+function getSeedFromURL(){
+  try{
+    const u = new URL(window.location.href);
+    const s = u.searchParams.get("seed");
+    if(s && /^\d+$/.test(s)) return (parseInt(s,10)>>>0);
+  }catch(_){}
+  return 1337;
+}
+function makeRng(seed){
+  let s = (seed>>>0) || 1;
+  return function rng(){
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+const SEED = getSeedFromURL();
+const RNG = makeRng(SEED);
+
+/* =========================================================
+   FX STATE (inspired by the toggle model + debugger safeguards)
+========================================================= */
+const FX = {
+  dots:true, runes:true, grain:true, vignette:true,
+  orbs:true, glyphs:true,
+  orbsTrackGrid:true, glyphsTrackGrid:true,
+  warpRadius:260, warpStrength:22,
+  reduce:false, debug:false
+};
+function applyFxClasses(){
+  const h = document.documentElement;
+  h.classList.toggle("reduce-motion", !!FX.reduce);
+  h.classList.toggle("fx-no-dots", !FX.dots);
+  h.classList.toggle("fx-no-runes", !FX.runes);
+  h.classList.toggle("fx-no-grain", !FX.grain);
+  h.classList.toggle("fx-no-vignette", !FX.vignette);
+  h.classList.toggle("fx-no-orbs", !FX.orbs);
+  h.classList.toggle("fx-no-glyphs", !FX.glyphs);
+  h.classList.toggle("fx-debug-on", !!FX.debug);
+  document.getElementById("fx-grain").style.display = FX.grain ? "block" : "none";
+  document.getElementById("fx-vignette").style.display = FX.vignette ? "block" : "none";
+  const dbg = document.getElementById("fxDebugOut");
+  if(dbg) dbg.style.display = FX.debug ? "block" : "none";
+}
+
+/* Theme switcher */
+function setTheme(mode){
+  const h = document.documentElement;
+  // clear all
+  ["theme-ritual","theme-ritual-dark","theme-ritual-light","theme-orbs","theme-orbs-dark","theme-orbs-light"]
+    .forEach(c=>h.classList.remove(c));
+  if(mode.startsWith("ritual")){
+    h.classList.add("theme-ritual");
+    h.classList.add(mode==="ritual-light" ? "theme-ritual-light" : "theme-ritual-dark");
+  }else{
+    h.classList.add("theme-orbs");
+    h.classList.add(mode==="orbs-light" ? "theme-orbs-light" : "theme-orbs-dark");
+  }
+  // save
+  try{ localStorage.setItem("unibase_theme_v1", mode); }catch(e){}
+}
+
+/* =========================================================
+   FX RENDER — low-weight canvas grid + runes + orbs + glyphs
+========================================================= */
+const grid = document.getElementById("fx-grid");
+const runes = document.getElementById("fx-runes");
+const orbsC = document.getElementById("fx-orbs");
+const glyphLayer = document.getElementById("fx-glyphs");
+const gctx = grid.getContext("2d");
+const rctx = runes.getContext("2d");
+const octx = orbsC.getContext("2d");
+let W=0,H=0,dpr=1;
+
+function resize(){
+  dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  W = Math.floor(window.innerWidth * dpr);
+  H = Math.floor(window.innerHeight * dpr);
+  [grid,runes,orbsC].forEach(c=>{
+    c.width = W; c.height = H;
+    c.style.width = "100%"; c.style.height = "100%";
+  });
+}
+window.addEventListener("resize", resize, {passive:true});
+resize();
+
+// Debounced rebuild of anchors + particles on resize (prevents jank)
+let __rzT=0;
+window.addEventListener("resize", ()=>{
+  clearTimeout(__rzT);
+  __rzT = setTimeout(()=>{ try{ rebuildAnchors(); buildParticles(); }catch(e){} }, 90);
+}, {passive:true});
+
+/* Predestined grid anchors (used by debugger + optional tracking) */
+const GRID_SIZE = 42; // low weight
+let anchors = [];
+function rebuildAnchors(){
+  anchors = [];
+  const cols = Math.ceil(W / (GRID_SIZE*dpr));
+  const rows = Math.ceil(H / (GRID_SIZE*dpr));
+  const localRng = makeRng(SEED ^ 0xA5A5A5A5);
+  for(let y=0;y<rows;y++){
+    for(let x=0;x<cols;x++){
+      const jx = (localRng()-0.5) * 14;
+      const jy = (localRng()-0.5) * 14;
+      anchors.push({x:(x*GRID_SIZE + GRID_SIZE*0.5 + jx)*dpr, y:(y*GRID_SIZE + GRID_SIZE*0.5 + jy)*dpr});
+    }
+  }
+}
+rebuildAnchors();
+
+/* Particles */
+const runeGlyphs = ["ᚠ","ᚢ","ᚦ","ᚨ","ᚱ","ᚲ","ᚷ","ᚹ","ᚺ","ᚾ","ᛁ","ᛃ","ᛇ","ᛈ","ᛉ","ᛋ","ᛏ","ᛒ","ᛖ","ᛗ","ᛚ","ᛜ","ᛞ","ᛟ"];
+let runeParticles = [];
+let orbParticles = [];
+let glyphCountBase = 18;   // DOM glyphs
+let runeCountBase = 32;    // canvas runes
+let orbCountBase  = 14;    // canvas orbs
+let quality = 1.0;         // 1.0, 0.75, 0.5
+function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+
+function buildParticles(){
+  // Rebuild with deterministic RNG so “look” is stable per seed + quality.
+  const q = quality;
+  const rN = Math.max(8, Math.round(runeCountBase * q));
+  const oN = Math.max(6, Math.round(orbCountBase  * q));
+  const local = makeRng(SEED ^ 0x51F00D);
+  runeParticles = Array.from({length:rN}, ()=>({
+    x: local()*W, y: local()*H,
+    vx:(local()-0.5)*0.12*dpr, vy:(local()-0.5)*0.12*dpr,
+    s:(12 + local()*18)*dpr,
+    a: 0.08 + local()*0.20,
+    g: runeGlyphs[(local()*runeGlyphs.length)|0]
+  }));
+  orbParticles = Array.from({length:oN}, ()=>({
+    x: local()*W, y: local()*H,
+    vx:(local()-0.5)*0.35*dpr, vy:(local()-0.5)*0.35*dpr,
+    r:(8 + local()*18)*dpr,
+    a:0.06 + local()*0.10
+  }));
+  // glyphs are DOM, rebuild separately
+  try{ initGlyphs(); }catch(e){}
+}
+buildParticles();
+
+/* Mouse influence */
+const mouse = {x:W*0.5, y:H*0.5, down:false};
+window.addEventListener("pointermove",(e)=>{ mouse.x = e.clientX*dpr; mouse.y = e.clientY*dpr; }, {passive:true});
+window.addEventListener("pointerdown",()=>{ mouse.down=true; }, {passive:true});
+window.addEventListener("pointerup",()=>{ mouse.down=false; }, {passive:true});
+
+function drawGrid(){
+  gctx.clearRect(0,0,W,H);
+  if(!FX.dots) return;
+  gctx.globalAlpha = 1;
+  for(let i=0;i<anchors.length;i++){
+    const a = anchors[i];
+    const dx = a.x - mouse.x, dy = a.y - mouse.y;
+    const dist = Math.hypot(dx,dy);
+    let alpha = 0.06;
+    if(dist < 240*dpr){
+      alpha += (1 - (dist/(240*dpr))) * 0.10;
+    }
+    gctx.beginPath();
+    gctx.arc(a.x, a.y, 1.2*dpr, 0, Math.PI*2);
+    gctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    gctx.fill();
+  }
+}
+function drawRunes(){
+  rctx.clearRect(0,0,W,H);
+  if(!FX.runes) return;
+  rctx.textAlign = "center"; rctx.textBaseline="middle";
+  for(const r of runeParticles){
+    r.x += r.vx; r.y += r.vy;
+    if(r.x < -40*dpr) r.x = W + 40*dpr;
+    if(r.x > W + 40*dpr) r.x = -40*dpr;
+    if(r.y < -40*dpr) r.y = H + 40*dpr;
+    if(r.y > H + 40*dpr) r.y = -40*dpr;
+    rctx.font = `${Math.floor(r.s)}px ui-sans-serif`;
+    rctx.fillStyle = `rgba(215,160,255,${r.a})`;
+    rctx.fillText(r.g, r.x, r.y);
+  }
+}
+function drawOrbs(){
+  octx.clearRect(0,0,W,H);
+  if(!FX.orbs) return;
+  for(const p of orbParticles){
+    // mild drift
+    p.x += p.vx; p.y += p.vy;
+    // mouse warp
+    const dx = p.x - mouse.x, dy = p.y - mouse.y;
+    const dist = Math.hypot(dx,dy);
+    if(dist < FX.warpRadius*dpr){
+      const t = (1 - dist/(FX.warpRadius*dpr));
+      const push = (FX.warpStrength * t) * 0.0028 * dpr;
+      p.vx += (dx/(dist+0.001))*push;
+      p.vy += (dy/(dist+0.001))*push;
+    }
+    // damping
+    p.vx *= 0.985; p.vy *= 0.985;
+
+    // wrap
+    if(p.x < -60*dpr) p.x = W + 60*dpr;
+    if(p.x > W + 60*dpr) p.x = -60*dpr;
+    if(p.y < -60*dpr) p.y = H + 60*dpr;
+    if(p.y > H + 60*dpr) p.y = -60*dpr;
+
+    // render
+    const grad = octx.createRadialGradient(p.x,p.y,0, p.x,p.y,p.r*2.2);
+    grad.addColorStop(0, `rgba(215,160,255,${p.a})`);
+    grad.addColorStop(1, `rgba(0,0,0,0)`);
+    octx.fillStyle = grad;
+    octx.beginPath();
+    octx.arc(p.x,p.y,p.r*2.2,0,Math.PI*2);
+    octx.fill();
+  }
+}
+
+/* Glyph "field" (DOM particles) */
+const glyphParticles = [];
+function initGlyphs(){
+  glyphLayer.innerHTML="";
+  glyphParticles.length=0;
+  const count = Math.max(10, Math.round(glyphCountBase * quality));
+  for(let i=0;i<count;i++){
+    const el = document.createElement("div");
+    el.className = "glyphParticle";
+    el.textContent = ["◈","◇","⟡","✦","✧","⟠","⟐"][i%7];
+    el.style.position = "absolute";
+    el.style.opacity = "0.0";
+    el.style.filter = "drop-shadow(0 0 10px rgba(180,120,255,.35))";
+    el.style.willChange = "transform";
+    glyphLayer.appendChild(el);
+    glyphParticles.push({el, x:RNG()*W, y:RNG()*H, vx:(RNG()-0.5)*0.10*dpr, vy:(RNG()-0.5)*0.10*dpr});
+  }
+}
+initGlyphs();
+function drawGlyphs(){
+  if(!FX.glyphs){
+    for(const g of glyphParticles){ g.el.style.opacity="0"; }
+    return;
+  }
+  for(const g of glyphParticles){
+    g.x += g.vx; g.y += g.vy;
+    if(g.x < -40*dpr) g.x = W + 40*dpr;
+    if(g.x > W + 40*dpr) g.x = -40*dpr;
+    if(g.y < -40*dpr) g.y = H + 40*dpr;
+    if(g.y > H + 40*dpr) g.y = -40*dpr;
+    g.el.style.opacity = "0.75";
+    g.el.style.transform = `translate(${(g.x/dpr)|0}px, ${(g.y/dpr)|0}px)`;
+    g.el.style.fontSize = "22px";
+  }
+}
+
+/* Debug output (checksum of anchors + stats) */
+const stats = {frames:0, last:0};
+function debugTick(){
+  if(!FX.debug) return;
+  const out = document.getElementById("fxDebugOut");
+  if(!out) return;
+  const now = performance.now();
+  if(now - stats.last < 250) return;
+  stats.last = now;
+
+  let ax=0;
+  const N = Math.min(12, anchors.length);
+  for(let i=0;i<N;i++){
+    const a=anchors[i];
+    ax = (ax + ((a.x|0) * 2654435761) + ((a.y|0) * 1597334677)) >>> 0;
+  }
+  const theme =
+    document.documentElement.classList.contains("theme-orbs")
+    ? (document.documentElement.classList.contains("theme-orbs-light") ? "orbs-light" : "orbs-dark")
+    : (document.documentElement.classList.contains("theme-ritual-light") ? "ritual-light" : "ritual-dark");
+
+  out.textContent =
+`seed=${SEED}
+theme=${theme}
+anchors=${anchors.length} hash=0x${ax.toString(16).padStart(8,"0")}
+runes=${FX.runes ? runeParticles.length : 0}
+orbs=${FX.orbs ? orbParticles.length : 0}
+glyphs=${FX.glyphs ? glyphParticles.length : 0}
+frames=${stats.frames}`;
+}
+
+/* Main tick (with pause + adaptive quality) */
+let __raf = 0;
+let __running = true;
+let __fpsEMA = 60;
+let __lastT = performance.now();
+
+function setRunning(on){
+  __running = !!on;
+  if(__running && !__raf) __raf = requestAnimationFrame(tick);
+  if(!__running && __raf){ cancelAnimationFrame(__raf); __raf = 0; }
+}
+
+function tick(t){
+  if(!__running) return;
+  // pause when tab hidden
+  if(document.hidden){ __raf = requestAnimationFrame(tick); return; }
+
+  const dt = Math.max(0.001, (t-__lastT)/1000);
+  __lastT = t;
+
+  // fps estimate
+  const fps = 1/dt;
+  __fpsEMA = __fpsEMA*0.92 + fps*0.08;
+
+  // reduce-motion: render once per frame but keep loop alive so toggles work
+  if(FX.reduce){
+    drawGrid(); drawRunes(); drawOrbs(); drawGlyphs(); debugTick();
+    __raf = requestAnimationFrame(tick);
+    return;
+  }
+
+  stats.frames++;
+  drawGrid();
+  drawRunes();
+  drawOrbs();
+  drawGlyphs();
+  debugTick();
+
+  // Adaptive quality (gentle, avoids thrash)
+  // - If consistently low fps, lower particle counts.
+  // - If stable, recover quality slowly.
+  if(!FX.debug){ // keep debug stable
+    if(__fpsEMA < 42 && quality > 0.5){
+      quality = (quality === 1.0) ? 0.75 : 0.5;
+      buildParticles();
+    }else if(__fpsEMA > 56 && quality < 1.0){
+      // recover only after sustained good fps
+      quality = (quality === 0.5) ? 0.75 : 1.0;
+      buildParticles();
+    }
+  }
+
+  __raf = requestAnimationFrame(tick);
+}
+
+document.addEventListener("visibilitychange", ()=>{ setRunning(!document.hidden); }, {passive:true});
+setRunning(true);
+
+
+/* =========================================================
+   ADS — 3-spot rotational allocator, interaction-gated
+   - Always >=1 regular
+   - max 2 sponsored
+   - if only 1 spot visible => all regular
+   - side hide flags: cfamm_side_hide_L / cfamm_side_hide_R
+========================================================= */
+const ADS = {
+  interacted:false,
+  cycleEveryMs: 12_000,
+  rotKey: "cfamm_global_rot_v1",
+  // You can populate sponsored slots; keep empty for "no sponsored"
+  sponsorsKey: "cfamm_sponsors_v1"
+};
+const SPOTS = [
+  {role:"left",  id:"adLeft",  label:"Left Slot"},
+  {role:"right", id:"adRight", label:"Right Slot"},
+  {role:"sticky",id:"adSticky",label:"Bottom Slot"},
+];
+
+function nowMs(){ return Date.now(); }
+function msToHms(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  const r = s%60;
+  return `${h}h ${m}m ${r}s`;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function loadSponsors(){
+  try{ return JSON.parse(localStorage.getItem(ADS.sponsorsKey)||"[]"); }catch(e){ return []; }
+}
+function activeSponsor(s){
+  if(!s) return false;
+  if(typeof s.endTs !== "number") return false;
+  return s.endTs > nowMs();
+}
+let sponsorPtr=0;
+function pickSponsor(excludeSet){
+  const pool = loadSponsors().filter(activeSponsor);
+  if(!pool.length) return null;
+  for(let tries=0;tries<pool.length;tries++){
+    const s = pool[(sponsorPtr+tries)%pool.length];
+    if(!excludeSet.has(s.id)){
+      sponsorPtr=(sponsorPtr+tries+1)%pool.length;
+      return s;
+    }
+  }
+  const s = pool[sponsorPtr%pool.length];
+  sponsorPtr=(sponsorPtr+1)%pool.length;
+  return s;
+}
+function isSpotVisible(spot){
+  try{
+    if(spot.role==="left")  return localStorage.getItem("cfamm_side_hide_L")!=="1";
+    if(spot.role==="right") return localStorage.getItem("cfamm_side_hide_R")!=="1";
+    return true;
+  }catch(e){ return true; }
+}
+const HOUSE_CREATIVES=[
+ {title:"GlueMaid Lite",line:"Free zero-latency bus glue compressor",url:"https://garebear99.github.io/GlueMaid/"},
+ {title:"SpaceMaid",line:"Free zero-latency spatial reverb for macOS",url:"https://garebear99.github.io/SpaceMaid/"},
+ {title:"TizWildin Entertainment",line:"Plugins, music and tools from TizWildin",url:"https://garebear99.github.io/TizWildin-Entertainment-HUB/"}
+];
+let housePtr=0;
+function renderBoxRegular(boxId, label){
+  const el = document.getElementById(boxId);
+  if(!el) return;
+  el.dataset.kind="regular";
+  el.querySelector(".adLabel").textContent = label;
+  const body = el.querySelector(".adBody");
+  if(body){ const h=HOUSE_CREATIVES[housePtr++ % HOUSE_CREATIVES.length];
+    body.innerHTML = `<div><a href="${h.url}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>${esc(h.title)}</b><div class="adMini">${esc(h.line)}</div></a></div>`; }
+}
+function renderBoxSponsored(boxId, sponsor){
+  const el = document.getElementById(boxId);
+  if(!el) return;
+  el.dataset.kind="sponsored";
+  el.querySelector(".adLabel").textContent = "Sponsored · 72-hour feature";
+  const body = el.querySelector(".adBody");
+  if(!body) return;
+  if(!sponsor){
+    body.innerHTML = "House feature";
+    return;
+  }
+  const remain = msToHms(sponsor.endTs - nowMs());
+  body.innerHTML = `<div><b>${esc(sponsor.title||"Sponsor")}</b></div>
+                    <div class="adMini">expires in ${esc(remain)}</div>`;
+}
+function cycleTick(){
+  const used = new Set();
+  const activeSponsors = loadSponsors().filter(activeSponsor);
+
+  // max 2 sponsored
+  let sponsoredCount = Math.min(2, activeSponsors.length);
+
+  // guarantee >=1 regular, and if only 1 visible spot -> force all regular
+  const visibleSpots = SPOTS.filter(s=>isSpotVisible(s));
+  if(visibleSpots.length <= 1) sponsoredCount = 0;
+
+  const regularCount = Math.max(1, 3 - sponsoredCount);
+  sponsoredCount = 3 - regularCount;
+
+  const rot = (parseInt(localStorage.getItem(ADS.rotKey)||"0",10)||0) % 3;
+  const ordered = SPOTS.slice(rot).concat(SPOTS.slice(0,rot));
+
+  const regularSpots = ordered.slice(0, regularCount);
+  const sponsoredSpots = ordered.slice(regularCount);
+
+  // Ensure at least one VISIBLE spot is regular (swap if needed)
+  if(visibleSpots.length){
+    const anyVisibleRegular = regularSpots.some(s=>isSpotVisible(s));
+    if(!anyVisibleRegular){
+      const idx = sponsoredSpots.findIndex(s=>isSpotVisible(s));
+      if(idx >= 0){
+        const swap = sponsoredSpots[idx];
+        sponsoredSpots[idx] = regularSpots[0];
+        regularSpots[0] = swap;
+      }else{
+        const sticky = SPOTS.find(s=>s.role==="sticky");
+        if(sticky) regularSpots[0] = sticky;
+      }
+    }
+  }
+
+  for(const s of regularSpots) renderBoxRegular(s.id, s.label);
+  for(const s of sponsoredSpots){
+    const pick = pickSponsor(used);
+    if(pick) used.add(pick.id);
+    if(!pick) renderBoxRegular(s.id, s.label);
+    else renderBoxSponsored(s.id, pick);
+  }
+
+  localStorage.setItem(ADS.rotKey, String((rot+1)%3));
+}
+
+/* interaction gating: show ads only after real interaction */
+function showAds(){
+  const wide = window.innerWidth >= 861;
+  let leftOn = false, rightOn = false, stickyOn = true;
+
+  for(const spot of SPOTS){
+    const el = document.getElementById(spot.id);
+    if(!el) continue;
+
+    // visibility respects hide flags + breakpoint
+    const visibleByFlag = isSpotVisible(spot);
+    let show = visibleByFlag;
+
+    if((spot.role==="left" || spot.role==="right") && !wide) show = false;
+
+    el.style.display = (ADS.interacted && show) ? "block" : "none";
+
+    if(spot.role==="left")  leftOn  = ADS.interacted && show;
+    if(spot.role==="right") rightOn = ADS.interacted && show;
+    if(spot.role==="sticky") stickyOn = ADS.interacted && show;
+  }
+
+  // layout comfort + EVE placement helpers
+  document.body.classList.toggle("ads-sides-on", leftOn && rightOn);
+  document.body.classList.toggle("sticky-visible", !!stickyOn);
+}
+
+function startAdsOnce(){
+  if(ADS.interacted) return;
+  ADS.interacted = true;
+  cycleTick();
+  showAds();
+  setInterval(()=>{ cycleTick(); showAds(); }, ADS.cycleEveryMs);
+}
+window.addEventListener("pointerdown", startAdsOnce, {once:true, passive:true});
+window.addEventListener("keydown", startAdsOnce, {once:true});
+
+/* =========================================================
+   EVE — deterministic fallback assistant + ticket payload builder
+   (crypto.com style UI placeholder)
+========================================================= */
+const EVE = (function(){
+  const btn = document.getElementById("btnEVE");
+  const w = document.getElementById("eveWidget");
+  const closeBtn = document.getElementById("eveCloseBtn");
+  const minBtn = document.getElementById("eveMinBtn");
+  const chat = document.getElementById("eveChat");
+  const input = document.getElementById("eveInput");
+  const sendBtn = document.getElementById("eveSendBtn");
+  const chips = document.getElementById("eveQuick");
+  const status = document.getElementById("eveStatus");
+
+  const KEY_LOG = "eve_fallback_log_v1";
+  const KEY_OPEN = "eve_widget_open_v1";
+
+  // Edit these for your site:
+  const KB = [
+    { topic:"ads", title:"Ad display rules", body:"Ads appear after real interaction. Avoid forced refresh; use navigation/steps instead of timers." },
+    { topic:"ads", title:"Rotation model", body:"3 spots rotate; max 2 sponsored at once; always keep ≥1 regular." },
+    { topic:"sponsor", title:"72-hour sponsor slots", body:"Bought placements have an expiry; rotate fairly; never exceed 2 concurrent sponsored slots." },
+    { topic:"payouts", title:"Pool & payouts", body:"Compute payouts after revenue is received. No revenue = no payout." },
+    { topic:"account", title:"Login basics", body:"Clear cache/cookies, verify credentials, retry. If you see 401, session may be expired." },
+    { topic:"support", title:"Escalation", body:"If docs fail after a few attempts, EVE generates a clean ticket payload (summary + transcript)." },
+  ];
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function loadLog(){ try{ return JSON.parse(localStorage.getItem(KEY_LOG)||"[]"); }catch(e){ return []; } }
+  function saveLog(arr){ try{ localStorage.setItem(KEY_LOG, JSON.stringify(arr.slice(-60))); }catch(e){} }
+  function remember(who, html){ const log = loadLog(); log.push({who, html, t:Date.now()}); saveLog(log); }
+  function addMsg(kind, html){
+    const wrap=document.createElement("div");
+    wrap.className="eveMsg "+(kind==="u"?"user":(kind==="sys"?"sys":"eve"));
+    const b=document.createElement("div");
+    b.className="eveBubble";
+    b.innerHTML=html;
+    wrap.appendChild(b);
+    chat.appendChild(wrap);
+    chat.scrollTop=chat.scrollHeight;
+  }
+  function renderFromLog(){
+    const log = loadLog();
+    chat.innerHTML="";
+    addMsg("sys","<b>EVE</b><br>I’m the local deterministic help assistant. Tap a chip above or describe the issue.");
+    for(const m of log){
+      addMsg(m.who==="u"?"u":"e", m.html);
+    }
+  }
+  function open(){
+    if(!w) return;
+    w.classList.add("open");
+    w.setAttribute("aria-hidden","false");
+    localStorage.setItem(KEY_OPEN,"1");
+    status.textContent="Help & Assistant (fallback)";
+    renderFromLog();
+    if(typeof syncOverlayState==='function') syncOverlayState();
+    setTimeout(()=>input && input.focus(), 40);
+  }
+  function close(){
+    if(!w) return;
+    w.classList.remove("open");
+    w.setAttribute("aria-hidden","true");
+    localStorage.setItem(KEY_OPEN,"0");
+    if(typeof syncOverlayState==='function') syncOverlayState();
+  }
+
+  function respond(text){
+    const lower = (text||"").toLowerCase();
+    let topic=null;
+    if(lower.includes("ad")) topic="ads";
+    if(lower.includes("sponsor")) topic="sponsor";
+    if(lower.includes("payout")||lower.includes("pool")) topic="payouts";
+    if(lower.includes("account")||lower.includes("login")||lower.includes("401")||lower.includes("auth")) topic="account";
+    if(lower.includes("support")||lower.includes("ticket")) topic="support";
+
+    if(topic){
+      const items=KB.filter(x=>x.topic===topic).slice(0,3);
+      const html = "<b>EVE</b><br>"+escapeHtml(topic)+" quick guide:<br><br>"+
+        items.map(a=>"• <b>"+escapeHtml(a.title)+"</b><br><span style='opacity:.75'>"+escapeHtml(a.body)+"</span>").join("<br><br>");
+      addMsg("e", html); remember("e", html); return;
+    }
+    const html="<b>EVE</b><br>I didn’t find an exact match. Try: <span style='opacity:.75'>ads · sponsors · payouts · account · support</span>";
+    addMsg("e", html); remember("e", html);
+  }
+
+  function handleUser(text){
+    text=(text||"").trim();
+    if(!text) return;
+    const safe=escapeHtml(text);
+    addMsg("u", safe); remember("u", safe);
+    status.textContent="Routing…";
+    setTimeout(()=>{
+      respond(text);
+      status.textContent="Help & Assistant (fallback)";
+    }, 320);
+  }
+
+  btn && btn.addEventListener("click", open);
+  closeBtn && closeBtn.addEventListener("click", ()=>{ close(); try{ syncOverlayState(); }catch(e){} });
+  minBtn && minBtn.addEventListener("click", ()=>{ close(); try{ syncOverlayState(); }catch(e){} });
+  sendBtn && sendBtn.addEventListener("click", ()=>{ handleUser(input.value); input.value=""; });
+  input && input.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ handleUser(input.value); input.value=""; } });
+  chips && chips.addEventListener("click",(e)=>{
+    const b=e.target.closest("button[data-q]");
+    if(!b) return;
+    const q=b.getAttribute("data-q");
+    const map={ads:"Explain ad display rules.", sponsor:"How do 72-hour sponsor placements work?", payouts:"How are pooled payouts calculated?", account:"I can’t log in / 401 error.", support:"I want to contact support / make a ticket."};
+    handleUser(map[q]||q);
+  });
+
+  // reopen if persisted
+  if((localStorage.getItem(KEY_OPEN)||"0")==="1"){ open(); }
+
+  // expose helper for ticket payload
+  function getTranscript(){
+    const log = loadLog();
+    return log.map(m=>({who:m.who, text: String(m.html).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim(), t:m.t}));
+  }
+  return { open, close, getTranscript };
+})();
+
+/* =========================================================
+   SUPPORT — ticket payload generation (local)
+========================================================= */
+function togglePanel(panel, on){
+  if(!panel) return;
+  panel.classList.toggle("open", !!on);
+  panel.setAttribute("aria-hidden", on ? "false" : "true");
+  if(typeof syncOverlayState==='function') syncOverlayState();
+}
+
+const fxPanel = document.getElementById("fxPanel");
+const supportPanel = document.getElementById("supportPanel");
+const helpPanel = document.getElementById("helpPanel");
+const uiScrim = document.getElementById("uiScrim");
+
+let lastFocusEl = null;
+
+function isOpen(el){ return !!(el && el.classList && el.classList.contains("open")); }
+
+function getActiveOverlay(){
+  const eve = document.getElementById("eveWidget");
+  if(isOpen(eve)) return eve;
+  if(isOpen(fxPanel)) return fxPanel;
+  if(isOpen(supportPanel)) return supportPanel;
+  if(isOpen(helpPanel)) return helpPanel;
+  return null;
+}
+
+function focusablesWithin(root){
+  if(!root) return [];
+  return Array.from(root.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+  )).filter(el => !el.hasAttribute("disabled") && el.offsetParent !== null);
+}
+
+function syncOverlayState(){
+  const active = getActiveOverlay();
+  const anyOpen = !!active;
+
+  if(uiScrim){
+    uiScrim.classList.toggle("on", anyOpen);
+    uiScrim.setAttribute("aria-hidden", anyOpen ? "false" : "true");
+  }
+  document.body.classList.toggle("modal-open", anyOpen);
+  document.body.classList.toggle("eve-open", isOpen(document.getElementById("eveWidget")));
+
+  if(anyOpen){
+    if(!lastFocusEl) lastFocusEl = document.activeElement;
+    const f = focusablesWithin(active);
+    if(f.length) f[0].focus({preventScroll:true});
+  }else{
+    if(lastFocusEl && lastFocusEl.focus){
+      try{ lastFocusEl.focus({preventScroll:true}); }catch(e){ try{ lastFocusEl.focus(); }catch(_){ } }
+    }
+    lastFocusEl = null;
+  }
+}
+
+function closeAllOverlays(){
+  try{ togglePanel(fxPanel,false); }catch(e){}
+  try{ togglePanel(supportPanel,false); }catch(e){}
+  try{ togglePanel(helpPanel,false); }catch(e){}
+  try{ if(window.EVE) EVE.close(); }catch(e){}
+  syncOverlayState();
+}
+
+if(uiScrim){
+  uiScrim.addEventListener("click", closeAllOverlays);
+}
+
+window.addEventListener("keydown",(e)=>{
+  if(e.key !== "Tab") return;
+  const active = getActiveOverlay();
+  if(!active) return;
+  const f = focusablesWithin(active);
+  if(!f.length) return;
+  const first = f[0];
+  const last = f[f.length-1];
+  if(e.shiftKey){
+    if(document.activeElement === first){
+      e.preventDefault(); last.focus();
+    }
+  }else{
+    if(document.activeElement === last){
+      e.preventDefault(); first.focus();
+    }
+  }
+});
+
+
+document.getElementById("btnFx").addEventListener("click", ()=>{ try{ if(window.EVE) EVE.close(); }catch(e){} togglePanel(fxPanel, true); syncOverlayState(); });
+document.getElementById("fxClose").addEventListener("click", ()=>{ togglePanel(fxPanel, false); syncOverlayState(); });
+document.getElementById("btnSupport").addEventListener("click", ()=>{ try{ if(window.EVE) EVE.close(); }catch(e){} togglePanel(helpPanel, !helpPanel.classList.contains("open")); try{ syncOverlayState(); }catch(e){} });
+
+
+// Generic close buttons
+document.querySelectorAll("[data-close]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const id = btn.getAttribute("data-close");
+    const el = document.getElementById(id);
+    if(el) togglePanel(el,false);
+    try{ syncOverlayState(); }catch(e){}
+  });
+});
+
+// Bottom-dock Support button (always visible, matches screenshot)
+const supportDock = document.getElementById("supportDock");
+if(supportDock){
+  supportDock.addEventListener("click", ()=>{
+    try{ if(window.EVE) EVE.close(); }catch(e){}
+    try{ togglePanel(helpPanel,false); }catch(e){}
+    togglePanel(supportPanel, true);
+    try{ syncOverlayState(); }catch(e){}
+  });
+}
+
+// Optional legacy hooks (guarded)
+// - supportPill / supportClose / supportOpenEVE / supportMakeTicket existed in earlier builds.
+// - This build uses: supportDock + [data-close] buttons + Help panel buttons.
+(function(){
+  const supportPill = document.getElementById("supportPill");
+  if(supportPill){
+    supportPill.addEventListener("click", ()=>{
+      try{ if(window.EVE) EVE.close(); }catch(e){}
+      togglePanel(supportPanel, true);
+      try{ syncOverlayState(); }catch(e){}
+    });
+  }
+  const supportClose = document.getElementById("supportClose");
+  if(supportClose){
+    supportClose.addEventListener("click", ()=>{
+      togglePanel(supportPanel, false);
+      try{ syncOverlayState(); }catch(e){}
+    });
+  }
+  const supportOpenEVE = document.getElementById("supportOpenEVE");
+  if(supportOpenEVE){
+    supportOpenEVE.addEventListener("click", ()=>{
+      togglePanel(supportPanel,false);
+      try{ if(window.EVE) EVE.open(); }catch(e){}
+      try{ syncOverlayState(); }catch(e){}
+    });
+  }
+})();
+
+function buildTicketPayload(){
+  const transcript = EVE.getTranscript();
+  const lastUser = [...transcript].reverse().find(m=>m.who==="u");
+  return {
+    type: "basic", // or payment/dev once you add routing
+    summary: lastUser ? lastUser.text.slice(0,220) : "No summary",
+    seed: SEED,
+    url: location.href,
+    transcript: transcript.slice(-40),
+    createdAt: new Date().toISOString()
+  };
+}
+(function(){
+  const supportMakeTicket = document.getElementById("supportMakeTicket");
+  if(!supportMakeTicket) return;
+  supportMakeTicket.addEventListener("click", ()=>{
+  const payload = buildTicketPayload();
+  const out = document.getElementById("ticketOut");
+  out.textContent = JSON.stringify(payload, null, 2);
+  });
+})();
+
+/* =========================================================
+   FX panel wiring
+========================================================= */
+const $ = (id)=>document.getElementById(id);
+
+function resetFx(){
+  FX.dots=true; FX.runes=true; FX.grain=true; FX.vignette=true;
+  FX.orbs=true; FX.glyphs=true;
+  FX.orbsTrackGrid=true; FX.glyphsTrackGrid=true;
+  FX.warpRadius=260; FX.warpStrength=22;
+  FX.reduce=false; FX.debug=false;
+  // sync UI
+  $("fxDots").checked = FX.dots;
+  $("fxRunes").checked = FX.runes;
+  $("fxGrain").checked = FX.grain;
+  $("fxVignette").checked = FX.vignette;
+  $("fxOrbs").checked = FX.orbs;
+  $("fxGlyphs").checked = FX.glyphs;
+  $("fxOrbsTrackGrid").checked = FX.orbsTrackGrid;
+  $("fxGlyphsTrackGrid").checked = FX.glyphsTrackGrid;
+  $("fxWarpRadius").value = FX.warpRadius;
+  $("fxWarpStrength").value = FX.warpStrength;
+  $("fxReduce").checked = FX.reduce;
+  $("fxDebug").checked = FX.debug;
+  applyFxClasses();
+}
+$("fxReset").addEventListener("click", resetFx);
+
+function wireBool(id, key){
+  $(id).addEventListener("change",(e)=>{ FX[key] = !!e.target.checked; applyFxClasses(); });
+}
+wireBool("fxDots","dots");
+wireBool("fxRunes","runes");
+wireBool("fxGrain","grain");
+wireBool("fxVignette","vignette");
+wireBool("fxOrbs","orbs");
+wireBool("fxGlyphs","glyphs");
+wireBool("fxOrbsTrackGrid","orbsTrackGrid");
+wireBool("fxGlyphsTrackGrid","glyphsTrackGrid");
+wireBool("fxReduce","reduce");
+wireBool("fxDebug","debug");
+
+$("fxWarpRadius").addEventListener("input",(e)=>{ FX.warpRadius = parseFloat(e.target.value)||260; });
+$("fxWarpStrength").addEventListener("input",(e)=>{ FX.warpStrength = parseFloat(e.target.value)||22; });
+
+/* Theme wiring */
+const savedTheme = (function(){ try{return localStorage.getItem("unibase_theme_v1");}catch(e){return null;} })();
+if(savedTheme) setTheme(savedTheme);
+$("fxThemeSel").value = savedTheme || "ritual-dark";
+$("fxThemeSel").addEventListener("change",(e)=>setTheme(e.target.value));
+document.getElementById("btnTheme").addEventListener("click", ()=>{
+  const cur = $("fxThemeSel").value;
+  const next = (cur==="ritual-dark") ? "ritual-light"
+            : (cur==="ritual-light") ? "orbs-dark"
+            : (cur==="orbs-dark") ? "orbs-light"
+            : "ritual-dark";
+  $("fxThemeSel").value = next;
+  setTheme(next);
+});
+
+/* initial */
+applyFxClasses();
+resetFx();
+
+/* Close panels on Escape */
+window.addEventListener("keydown",(e)=>{
+  if(e.key!=="Escape") return;
+  closeAllOverlays();
+});
+
+// Help panel wiring (restored quick menu)
+(function(){
+  const helpClose = document.getElementById("helpClose");
+  const helpOpenEVE = document.getElementById("helpOpenEVE");
+  const helpMakeTicket = document.getElementById("helpMakeTicket");
+  if(helpClose) helpClose.addEventListener("click", ()=>{ togglePanel(helpPanel,false); try{ syncOverlayState(); }catch(e){} });
+  if(helpOpenEVE) helpOpenEVE.addEventListener("click", ()=>{ try{ if(window.EVE) EVE.open(); }catch(e){} togglePanel(helpPanel,false); try{ syncOverlayState(); }catch(e){} });
+  if(helpMakeTicket) helpMakeTicket.addEventListener("click", ()=>{ 
+    try{
+      const payload = window.makeTicketPayload ? makeTicketPayload() : {note:"ticket payload function missing"};
+      const txt = JSON.stringify(payload, null, 2);
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject())
+        .then(()=>toast && toast("Ticket payload copied"))
+        .catch(()=>{ console.log(txt); alert("Ticket payload printed to console"); });
+    }catch(err){ console.error(err); }
+  });
+})();
+
+
+
+/* =========================================================
+   AUDIO ANALYZER ENGINE (embedded)
+   Source: app.js (100% local)
+========================================================= */
+(function(){
+// 100% local analyzer (no CDN/WASM).
+// Implements improved BPM (onset envelope + autocorr + half/double correction)
+// + Key estimation (chromagram + Krumhansl profiles)
+// + Heuristic Energy/Danceability/Happiness/Acousticness
+
+const el = (id) => document.getElementById(id);
+
+const drop = el("drop");
+const fileInput = el("fileInput");
+const rowsEl = el("rows");
+const progressEl = el("progress");
+const exportCsvBtn = el("exportCsvBtn");
+const clearBtn = el("clearBtn");
+const searchBox = el("searchBox");
+let searchQuery = "";
+
+const summary = el("summary");
+const sBpm = el("sBpm");
+const sKey = el("sKey");
+const sMode = el("sMode");
+const sConf = el("sConf");
+
+const sAltBpm = el("sAltBpm");
+const sCamelot = el("sCamelot");
+
+const stemToggleBtn = document.getElementById('stemToggleBtn');
+const stemPanel = document.getElementById('stemPanel');
+const stemClose = document.getElementById('stemClose');
+const splitLatestBtn = document.getElementById('splitLatestBtn');
+const stemModeSel = document.getElementById('stemMode');
+const stemNormalize = document.getElementById('stemNormalize');
+const stemStatus = document.getElementById('stemStatus');
+const stemOutputs = document.getElementById('stemOutputs');
+const STORAGE_KEY = "audio_analyzer_results_v3";
+
+let results = loadStored();
+
+const audioStore = new Map(); // fKey -> {sr, ch0, ch1, n, name}
+const seenFiles = new Set(results.map(r => `${r.name}|${r.raw?.samplesUsed||0}`));
+render();
+
+if(searchBox){
+  searchBox.addEventListener('input', (e)=>{ searchQuery = String(e.target.value||'').trim().toLowerCase(); render(); });
+}
+
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") fileInput.click(); });
+
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragover"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+drop.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  drop.classList.remove("dragover");
+  const files = [...(e.dataTransfer.files || [])].filter(f => f.type.startsWith("audio/"));
+  if (files.length) await analyzeFiles(files);
+});
+
+fileInput.addEventListener("change", async () => {
+  const files = [...(fileInput.files || [])].filter(f => f.type.startsWith("audio/"));
+  fileInput.value = "";
+  if (files.length) await analyzeFiles(files);
+});
+
+exportCsvBtn.addEventListener("click", exportCSV);
+clearBtn.addEventListener("click", () => {
+  results = [];
+  seenFiles.clear();
+  saveStored();
+  render();
+  summary.classList.add("hidden");
+  progressEl.textContent = "Cleared";
+});
+
+function toMono(audio){
+  const n=audio.length, out=new Float32Array(n), ch=audio.numberOfChannels;
+  for(let c=0;c<ch;c++){ const d=audio.getChannelData(c); for(let i=0;i<n;i++) out[i]+=d[i]/ch; }
+  return out;
+}
+async function analyzeFiles(files) {
+  progressEl.textContent = "Starting…";
+
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const fKey = `${f.name}|${f.size}|${f.lastModified}`;
+    if (seenFiles.has(fKey)) {
+      progressEl.textContent = `Skipping duplicate: ${f.name}`;
+      continue;
+    }
+    progressEl.textContent = `Analyzing ${i + 1}/${files.length}: ${f.name}`;
+
+    try {
+      const buf = await f.arrayBuffer();
+      const audio = await ctx.decodeAudioData(buf.slice(0));
+      // Store original audio for stem splitting
+      try {
+        const ch0 = audio.getChannelData(0);
+        const ch1 = audio.numberOfChannels > 1 ? audio.getChannelData(1) : audio.getChannelData(0);
+        audioStore.set(fKey, { sr: audio.sampleRate, ch0: ch0.slice(0), ch1: ch1.slice(0), n: audio.length, name: f.name });
+      } catch(e) { /* ignore */ }
+      const mono = toMono(audio);
+      const sr = audio.sampleRate;
+
+      // Use only first N seconds for speed and stability
+      const maxSec = 120;
+      const maxN = Math.min(mono.length, Math.floor(sr * maxSec));
+      const x = mono.subarray(0, maxN);
+
+      const bpmInfo = estimateBPMPremium(x, sr);
+      const tuning = estimateTuningCents(x, sr);
+      const keyInfo = estimateKeyPremium(x, sr, tuning);
+
+      const energy = estimateEnergy(x);
+      const acoustic = estimateAcousticness(x, sr);
+      const dance = estimateDanceability(bpmInfo.bpm, bpmInfo.confidence, energy);
+      const happy = estimateHappiness(keyInfo, bpmInfo.bpm, energy, acoustic);
+
+      const row = {
+        name: f.name,
+        bpm: bpmInfo.bpm,
+        altBpm: bpmInfo.altBpm,
+        tempoHint: bpmInfo.hint,
+        camelot: toCamelot(keyInfo.key, keyInfo.mode),
+        bpmConfidence: bpmInfo.confidence,
+        key: keyInfo.key,
+        altKey: keyInfo.altKey,
+        altMode: keyInfo.altMode,
+        mode: keyInfo.mode,
+        keyConfidence: keyInfo.confidence,
+        energy,
+        dance,
+        happy,
+        acoustic,
+        raw: { bpmInfo, keyInfo, sr, samplesUsed: x.length },
+        fileKey: fKey
+      };
+
+      seenFiles.add(fKey);
+      results.unshift(row);
+      saveStored();
+      render();
+
+      // Update summary chips to most recent
+      sBpm.textContent = String(row.bpm);
+      if (sAltBpm) sAltBpm.textContent = row.altBpm != null ? String(row.altBpm) : "—";
+      sKey.textContent = `${row.key} ${row.mode === "Major" ? "" : "minor"}`.trim();
+      if (sCamelot) sCamelot.textContent = row.camelot || "—";
+      sMode.textContent = row.mode;
+      sConf.textContent = `${Math.round(row.bpmConfidence * 100)}%`;
+      summary.classList.remove("hidden");
+
+    } catch (err) {
+      console.error(err);
+      progressEl.textContent = `Error analyzing ${f.name}: ${err?.message || err}`;
+    }
+  }
+
+  progressEl.textContent = "Done";
+}
+
+
+// --- Stem Splitter (lightweight, local) ---
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+function biquadCoeffs(type, f0, Q, sr){
+  const w0 = 2*Math.PI * (f0/sr);
+  const cosw0 = Math.cos(w0);
+  const sinw0 = Math.sin(w0);
+  const alpha = sinw0/(2*Q);
+
+  let b0,b1,b2,a0,a1,a2;
+  if(type === 'lowpass'){
+    b0 = (1-cosw0)/2; b1 = 1-cosw0; b2 = (1-cosw0)/2;
+    a0 = 1+alpha; a1 = -2*cosw0; a2 = 1-alpha;
+  } else if(type === 'highpass'){
+    b0 = (1+cosw0)/2; b1 = -(1+cosw0); b2 = (1+cosw0)/2;
+    a0 = 1+alpha; a1 = -2*cosw0; a2 = 1-alpha;
+  } else {
+    // bandpass (constant skirt gain, peak gain = Q)
+    b0 = Q*alpha; b1 = 0; b2 = -Q*alpha;
+    a0 = 1+alpha; a1 = -2*cosw0; a2 = 1-alpha;
+  }
+  // normalize
+  return { b0:b0/a0, b1:b1/a0, b2:b2/a0, a1:a1/a0, a2:a2/a0 };
+}
+
+function applyBiquad(x, coeff){
+  const y = new Float32Array(x.length);
+  let x1=0,x2=0,y1=0,y2=0;
+  const {b0,b1,b2,a1,a2} = coeff;
+  for(let i=0;i<x.length;i++){
+    const x0 = x[i];
+    const y0 = b0*x0 + b1*x1 + b2*x2 - a1*y1 - a2*y2;
+    y[i]=y0;
+    x2=x1; x1=x0; y2=y1; y1=y0;
+  }
+  return y;
+}
+
+function bandpass(x, lowHz, highHz, sr){
+  let y = x;
+  y = applyBiquad(y, biquadCoeffs('highpass', lowHz, 0.707, sr));
+  y = applyBiquad(y, biquadCoeffs('lowpass', highHz, 0.707, sr));
+  return y;
+}
+
+function lowpass(x, hz, sr){ return applyBiquad(x, biquadCoeffs('lowpass', hz, 0.707, sr)); }
+function highpass(x, hz, sr){ return applyBiquad(x, biquadCoeffs('highpass', hz, 0.707, sr)); }
+
+function normalizeStereo(L, R){
+  let peak = 1e-9;
+  for(let i=0;i<L.length;i++){
+    const a = Math.abs(L[i]); const b = Math.abs(R[i]);
+    if(a>peak) peak=a; if(b>peak) peak=b;
+  }
+  const g = peak>0 ? 0.98/peak : 1;
+  for(let i=0;i<L.length;i++){ L[i]*=g; R[i]*=g; }
+}
+
+function encodeWavStereo(L, R, sr){
+  const n = Math.min(L.length, R.length);
+  const bytesPerSample = 2;
+  const blockAlign = 2 * bytesPerSample;
+  const byteRate = sr * blockAlign;
+  const dataSize = n * blockAlign;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  function writeStr(off, str){ for(let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); }
+
+  writeStr(0,'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8,'WAVE');
+  writeStr(12,'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 2, true); // stereo
+  view.setUint32(24, sr, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36,'data');
+  view.setUint32(40, dataSize, true);
+
+  let o=44;
+  for(let i=0;i<n;i++){
+    const sL = clamp(L[i], -1, 1);
+    const sR = clamp(R[i], -1, 1);
+    view.setInt16(o, sL<0 ? sL*0x8000 : sL*0x7FFF, true); o+=2;
+    view.setInt16(o, sR<0 ? sR*0x8000 : sR*0x7FFF, true); o+=2;
+  }
+  return new Blob([buffer], {type:'audio/wav'});
+}
+
+function makeBlobUrl(blob){
+  return URL.createObjectURL(blob);
+}
+
+function splitStemsFromStore(entry, mode, doNorm){
+  const {sr, ch0, ch1, n, name} = entry;
+  const L = ch0;
+  const R = ch1;
+
+  // Mid/Side
+  const mid = new Float32Array(n);
+  const side = new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const l=L[i], r=R[i];
+    mid[i] = 0.5*(l+r);
+    side[i]= 0.5*(l-r);
+  }
+
+  const stems = [];
+
+  if(mode === 2 || mode === 4){
+    // vocals approximation: centered + bandpass
+    const vocalMono = bandpass(mid, 200, 5200, sr);
+    // instrumental mono estimate
+    const instMono = new Float32Array(n);
+    for(let i=0;i<n;i++) instMono[i] = mid[i] - vocalMono[i];
+
+    const vL = vocalMono.slice(0);
+    const vR = vocalMono.slice(0);
+
+    const iL = new Float32Array(n);
+    const iR = new Float32Array(n);
+    for(let i=0;i<n;i++){
+      iL[i] = instMono[i] + side[i];
+      iR[i] = instMono[i] - side[i];
+    }
+
+    if(doNorm){ normalizeStereo(vL, vR); normalizeStereo(iL, iR); }
+    stems.push({label:'Vocals', L:vL, R:vR});
+    if(mode === 2) stems.push({label:'Instrumental', L:iL, R:iR});
+    else {
+      // for 4-stem: use instrumental reconstruction as base for other splits
+      // proceed below using inst reconstructed mid-ish
+      var instBaseL = iL, instBaseR = iR;
+      // compute inst mid for band splits
+      const instMid = new Float32Array(n);
+      for(let i=0;i<n;i++) instMid[i] = 0.5*(instBaseL[i]+instBaseR[i]);
+      // Bass / DrumsMid / OtherHigh
+      const bass = lowpass(instMid, 160, sr);
+      const drumMid = bandpass(instMid, 160, 5200, sr);
+      const other = highpass(instMid, 5200, sr);
+
+      const bL = bass.slice(0), bR = bass.slice(0);
+      const dL = drumMid.slice(0), dR = drumMid.slice(0);
+      const oL = other.slice(0), oR = other.slice(0);
+      if(doNorm){ normalizeStereo(bL,bR); normalizeStereo(dL,dR); normalizeStereo(oL,oR); }
+      stems.push({label:'Bass', L:bL, R:bR});
+      stems.push({label:'Drums/Mid', L:dL, R:dR});
+      stems.push({label:'Other/High', L:oL, R:oR});
+    }
+  } else if(mode === 3){
+    // 3-stem band split from mid
+    const bass = lowpass(mid, 160, sr);
+    const drumMid = bandpass(mid, 160, 5200, sr);
+    const other = highpass(mid, 5200, sr);
+
+    const bL=bass.slice(0), bR=bass.slice(0);
+    const dL=drumMid.slice(0), dR=drumMid.slice(0);
+    const oL=other.slice(0), oR=other.slice(0);
+    if(doNorm){ normalizeStereo(bL,bR); normalizeStereo(dL,dR); normalizeStereo(oL,oR); }
+    stems.push({label:'Bass', L:bL, R:bR});
+    stems.push({label:'Drums/Mid', L:dL, R:dR});
+    stems.push({label:'Other/High', L:oL, R:oR});
+  }
+
+  return { name, sr, stems };
+}
+
+function renderStemOutputs(split){
+  const {name, sr, stems} = split;
+  const card = document.createElement('div');
+  card.className = 'stemCard';
+
+  const head = document.createElement('div');
+  head.className = 'stemRow';
+  head.innerHTML = `<div><b>${escapeHtml(name)}</b><div class="stemMeta">${stems.length} stem(s) • ${sr} Hz • WAV</div></div>`;
+  card.appendChild(head);
+
+  stems.forEach(st => {
+    const row = document.createElement('div');
+    row.style.marginTop = '10px';
+    row.innerHTML = `<div class="stemRow"><div><b>${st.label}</b></div><div class="stemBtns"></div></div>`;
+    const btns = row.querySelector('.stemBtns');
+
+    const blob = encodeWavStereo(st.L, st.R, sr);
+    const url = makeBlobUrl(blob);
+
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.src = url;
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${name.replace(/\.[^/.]+$/, '')}__${st.label.replace(/[^a-z0-9]+/gi,'_')}.wav`;
+    a.className = 'aa-btn ghost dl';
+    a.textContent = 'Download WAV';
+
+    btns.appendChild(a);
+    row.appendChild(audio);
+    card.appendChild(row);
+  });
+
+  stemOutputs.prepend(card);
+}
+
+function openStemPanel(){
+  if(!stemPanel) return;
+  stemPanel.classList.add('show');
+  stemPanel.setAttribute('aria-hidden','false');
+  if(uiScrim){ uiScrim.classList.add('show'); }
+}
+
+function closeStemPanel(){
+  if(!stemPanel) return;
+  stemPanel.classList.remove('show');
+  stemPanel.setAttribute('aria-hidden','true');
+  // Don't force-hide scrim if other panels are open
+  if(uiScrim){
+    const anyOpen = (helpPanel && helpPanel.classList.contains('show')) || (eve && eve.classList.contains('show'));
+    if(!anyOpen) uiScrim.classList.remove('show');
+  }
+}
+
+function updateStemUiAvailability(){
+  if(!splitLatestBtn) return;
+  const hasLatest = results && results.length>0;
+  splitLatestBtn.disabled = !hasLatest;
+  if(stemStatus){
+    stemStatus.textContent = hasLatest ? 'Ready. Click “Split latest track” to generate downloadable WAV stems.' : 'Drop and analyze a track first, then split stems.';
+  }
+}
+
+if(stemToggleBtn){
+  stemToggleBtn.addEventListener('click', ()=>{
+    openStemPanel();
+    updateStemUiAvailability();
+  });
+}
+if(stemClose){ stemClose.addEventListener('click', closeStemPanel); }
+
+if(splitLatestBtn){
+  splitLatestBtn.addEventListener('click', async ()=>{
+    if(!results || results.length===0) return;
+    const latest = results[0];
+    const fKey = latest.fileKey || `${latest.name}|${latest.raw?.samplesUsed||0}`;
+    const entry = audioStore.get(fKey);
+    if(!entry){
+      stemStatus.textContent = 'Original audio not found in memory. Re-drop the track to enable stems.';
+      return;
+    }
+    const mode = parseInt(stemModeSel?.value || '2', 10);
+    const doNorm = !!(stemNormalize && stemNormalize.checked);
+
+    try{
+      stemStatus.textContent = `Splitting stems (${mode} stems)…`;
+      splitLatestBtn.disabled = true;
+      const split = splitStemsFromStore(entry, mode, doNorm);
+      renderStemOutputs(split);
+      stemStatus.textContent = 'Done. Preview or download your stems below.';
+    } catch(e){
+      stemStatus.textContent = `Split failed: ${e && e.message ? e.message : e}`;
+    } finally {
+      updateStemUiAvailability();
+    }
+  });
+}
+// --- end Stem Splitter ---
+
+function render() {
+  rowsEl.innerHTML = "";
+  for (const r of results) {
+    if(searchQuery){
+      const hay = (r.name + ' ' + (r.key||'') + ' ' + (r.mode||'') + ' ' + (r.camelot||'') + ' ' + (r.bpm||'')).toLowerCase();
+      if(!hay.includes(searchQuery)) continue;
+    }
+
+    const row = document.createElement("div");
+    row.className = "trow";
+    row.innerHTML = `
+      <div title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</div>
+      <div title="${escapeHtml(keyDisplayTooltip(r))}">
+        <span class="badge">${escapeHtml(keyDisplay(r))}</span>
+      </div>
+      <div class="num">${escapeHtml(String(r.camelot || "—"))}</div>
+      <div class="num">${escapeHtml(String(r.bpm))}</div>
+      <div class="num">${escapeHtml(String(r.altBpm ?? "—"))}</div>
+      <div class="num">${fmt01(r.energy)}</div>
+      <div class="num">${fmt01(r.dance)}</div>
+      <div class="num">${fmt01(r.happy)}</div>
+      <div class="num">${fmt01(r.acoustic)}</div>
+    `;
+    row.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(r, null, 2));
+        progressEl.textContent = "Copied row JSON to clipboard";
+      } catch {
+        progressEl.textContent = "Copy failed (clipboard blocked)";
+      }
+    });
+    rowsEl.appendChild(row);
+  }
+  exportCsvBtn.disabled = results.length === 0;
+  updateStemUiAvailability();
+}
+
+function exportCSV() {
+  const header = ["name","key","mode","camelot","alt_key","alt_mode","bpm","alt_bpm","bpm_conf","key_conf","energy","danceability","happiness","acousticness"];
+  const lines = [header.join(",")];
+  for (const r of results) {
+    if(searchQuery){
+      const hay = (r.name + ' ' + (r.key||'') + ' ' + (r.mode||'') + ' ' + (r.camelot||'') + ' ' + (r.bpm||'')).toLowerCase();
+      if(!hay.includes(searchQuery)) continue;
+    }
+
+    lines.push([
+      csv(r.name), csv(r.key), csv(r.mode), csv(r.camelot), csv(r.altKey), csv(r.altMode),
+      csv(r.bpm), csv(r.altBpm),
+      csv(r.bpmConfidence), csv(r.keyConfidence),
+      csv(r.energy), csv(r.dance), csv(r.happy), csv(r.acoustic),
+    ].join(","));
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "audio-analyzer-results.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function loadStored() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+function saveStored() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(results.slice(0, 250)));
+}
+
+
+// ---------- Display helpers ----------
+function keyDisplay(r){
+  // e.g. "B minor" like reference tools
+  const modeTxt = r.mode === "Major" ? "major" : "minor";
+  return `${r.key} ${modeTxt}`;
+}
+function keyDisplayTooltip(r){
+  const parts = [];
+  if (r.altKey) parts.push(`Alt key: ${r.altKey} ${r.altMode === "Major" ? "major" : "minor"}`);
+  if (r.tempoHint) parts.push(`Tempo hint: ${r.tempoHint}`);
+  return parts.join(" • ");
+}
+
+// Camelot wheel mapping (major = B, minor = A)
+const CAMELOT = {
+  "C Major":"8B","G Major":"9B","D Major":"10B","A Major":"11B","E Major":"12B","B Major":"1B","F# Major":"2B","C# Major":"3B","G# Major":"4B","D# Major":"5B","A# Major":"6B","F Major":"7B",
+  "A Minor":"8A","E Minor":"9A","B Minor":"10A","F# Minor":"11A","C# Minor":"12A","G# Minor":"1A","D# Minor":"2A","A# Minor":"3A","F Minor":"4A","C Minor":"5A","G Minor":"6A","D Minor":"7A"
+};
+function toCamelot(key, mode){
+  const k = `${key} ${mode}`;
+  return CAMELOT[k] || "—";
+}
+
+// ---------- Premium BPM (free) ----------
+// Key idea: avoid octave traps by (1) multi-window voting (stability),
+// (2) candidate scoring, and (3) halftime/doubletime tie-break using onset density.
+function estimateBPMPremium(x, sr){
+  const envObj = onsetEnvelopeBands(x, sr);
+  const targetSR = envObj.sr;
+  // weighted band consensus (helps beat refs on kick-driven vs hat-driven tracks)
+  const bands = [
+    {name:'all', env: envObj.all, w: 0.45},
+    {name:'low', env: envObj.low, w: 0.30},
+    {name:'mid', env: envObj.mid, w: 0.17},
+    {name:'high', env: envObj.high, w: 0.08},
+  ];
+
+  // analyze multiple windows (seconds)
+  const winSec = 12;
+  const hopSec = 6;
+  const winN = Math.max(8, Math.floor(winSec * targetSR));
+  const hopN = Math.max(4, Math.floor(hopSec * targetSR));
+
+  const votes = new Map(); // bpmRounded -> score
+  const bandMeta = {};     // per-band candidates (for raw/debug)
+  const slices = [];
+
+  // full window + slices (use ALL-band length as reference; all bands share same length)
+  const E0 = bands[0].env;
+  slices.push([0, E0.length]);
+  for (let s = 0; s + winN <= E0.length; s += hopN){
+    slices.push([s, s + winN]);
+  }
+
+  function addVote(bpm, score){
+    const b = Math.round(bpm); // integer bpm output like refs
+    votes.set(b, (votes.get(b) || 0) + score);
+  }
+
+  // Build weighted tempo-histogram over multiple bands and windows
+  for (const band of bands){
+    const e = band.env;
+    const meta = [];
+    for (const [a,b] of slices){
+      const seg = e.slice(a,b);
+      const res = tempoCandidatesFromEnv(seg, targetSR);
+      meta.push(res);
+      for (const c of res.candidates){
+        const sliceBoost = (a === 0 && b === e.length) ? 1.35 : 1.0;
+        const w = band.w * sliceBoost * c.score;
+        addVote(c.bpm, w);
+      }
+    }
+    bandMeta[band.name] = meta;
+  }
+
+  // density from ALL-band (most stable)
+  const density = onsetDensity(E0, targetSR); // peaks/sec
+  // pick best and alt (second)
+  const ranked = [...votes.entries()].sort((p,q)=>q[1]-p[1]);
+  if (!ranked.length){
+    return { bpm: 120, altBpm: null, confidence: 0.0, hint: "fallback" };
+  }
+
+  let primary = ranked[0][0];
+  let alt = ranked.length > 1 ? ranked[1][0] : null;
+
+  // If top-2 are octave-related (≈2x/0.5x), choose musically plausible using onset density.
+  // Rule of thumb: lower tempos often better when onset density is low/moderate (halftime feel).
+  const hintParts = [];
+  if (alt != null){
+    const ratio = primary / alt;
+    const octave = (ratio > 1.85 && ratio < 2.15) || (ratio > 0.45 && ratio < 0.55);
+    if (octave){
+      // Prefer lower BPM when density < ~2.6 peaks/sec, otherwise higher.
+      const preferLow = density < 2.6;
+      const lo = Math.min(primary, alt);
+      const hi = Math.max(primary, alt);
+
+      // If scores are close, apply tie-break
+      const s0 = ranked[0][1], s1 = ranked[1][1];
+      const close = (s0 - s1) / (Math.abs(s0)+1e-9) < 0.18;
+
+      if (close){
+        primary = preferLow ? lo : hi;
+        alt = preferLow ? hi : lo;
+        hintParts.push(preferLow ? "halftime-prior" : "doubletime-prior");
+      } else {
+        // keep the best-scored as primary but still label octave
+        hintParts.push("octave-alt");
+      }
+    }
+  }
+
+  // confidence: vote dominance
+  const bestScore = ranked[0][1];
+  const secondScore = ranked.length > 1 ? ranked[1][1] : 0;
+  const conf = clamp01((bestScore - secondScore) / (Math.abs(bestScore) + 1e-9));
+
+  return {
+    bpm: primary,
+    altBpm: (alt !== null ? alt : null),
+    confidence: conf,
+    hint: hintParts.join(","),
+    debug: { density, rankedTop: ranked.slice(0,8), bandMeta }
+  };
+}
+
+function onsetDensity(env, envSR){
+  // count simple peaks above adaptive threshold
+  if (!env.length) return 0;
+  const m = env.reduce((a,b)=>a+b,0)/env.length;
+  const thr = m * 1.6;
+  let peaks = 0;
+  for (let i=1;i<env.length-1;i++){
+    if (env[i] > thr && env[i] > env[i-1] && env[i] > env[i+1]) peaks++;
+  }
+  const dur = env.length / Math.max(1e-9, envSR);
+  return peaks / Math.max(1e-9, dur);
+}
+
+function tempoCandidatesFromEnv(env, envSR){
+  // autocorrelation in 60–210 BPM, then generate octave variants and score them
+  const minBpm = 60, maxBpm = 210;
+  const minLag = Math.floor((60 / maxBpm) * envSR);
+  const maxLag = Math.floor((60 / minBpm) * envSR);
+
+  // de-mean
+  let mean = 0;
+  for (let i=0;i<env.length;i++) mean += env[i];
+  mean /= Math.max(1, env.length);
+
+  const z = new Float32Array(env.length);
+  for (let i=0;i<env.length;i++) z[i] = env[i] - mean;
+
+  // compute autocorr and find top local maxima
+  const peaks = [];
+  let prev = 0, cur = 0;
+  for (let lag=minLag; lag<=maxLag; lag++){
+    let s = 0;
+    for (let i=lag; i<z.length; i++) s += z[i] * z[i-lag];
+    prev = cur;
+    cur = s;
+    // local max check with a one-step lookback (coarse but fast)
+    if (lag>minLag+1){
+      // we can't look ahead easily without storing; so we'll store all then peak-pick in second pass
+      peaks.push({lag, score:s});
+    }
+  }
+
+  // peak pick
+  const cand = [];
+  for (let i=1;i<peaks.length-1;i++){
+    const a = peaks[i-1], b = peaks[i], c = peaks[i+1];
+    if (b.score > a.score && b.score > c.score){
+      const bpm = 60 * envSR / b.lag;
+      cand.push({ bpm, score: b.score });
+    }
+  }
+  cand.sort((p,q)=>q.score-p.score);
+  const top = cand.slice(0,6);
+
+  // expand with octave variants and re-score slightly toward typical club range (90–170) unless halftime indicated
+  const out = [];
+  for (const t of top){
+    const variants = [t.bpm, t.bpm*0.5, t.bpm*2, t.bpm*(2/3), t.bpm*(3/2)];
+    for (const v of variants){
+      if (v < 60 || v > 210) continue;
+      const prior = Math.exp(-Math.pow((v - 128)/52,2)); // broad, not a hard bias
+      out.push({ bpm: v, score: t.score * (0.7 + 0.3*prior) });
+    }
+  }
+
+  // bucket by rounded bpm, keep max score per bucket
+  const bucket = new Map();
+  for (const c of out){
+    const b = Math.round(c.bpm);
+    bucket.set(b, Math.max(bucket.get(b) || -Infinity, c.score));
+  }
+  const candidates = [...bucket.entries()]
+    .map(([bpm,score])=>({bpm,score}))
+    .sort((p,q)=>q.score-p.score)
+    .slice(0,5);
+
+  return { candidates };
+}
+
+// ---------- Premium Key (free) ----------
+// Key idea: windowed chroma + stability smoothing + explicit alt key (often relative)
+
+function estimateTuningCents(x, sr){
+  // Estimate global tuning offset in cents (A4 deviation) using weighted pitch errors.
+  // Positive result => audio is sharp vs 440 (A4 higher), negative => flat.
+  const maxSec = 25;
+  const nMax = Math.min(x.length, Math.floor(sr * maxSec));
+  const sig = x.subarray(0, nMax);
+
+  const frame = 4096, hop = 2048;
+  const nyq = sr * 0.5;
+
+  let wSum = 0;
+  let eSum = 0;
+  let ema = null;
+
+  for (let pos=0; pos + frame <= sig.length; pos += hop){
+    const buf = windowHann(sig.subarray(pos, pos+frame));
+    const mag = fftMag(buf);
+
+    const flat = spectralFlatness(mag);
+    if (flat > 0.7) continue;
+
+    const rms = frameRms(buf);
+    if (rms < 0.004) continue;
+    if (!ema) ema = new Float32Array(mag.length);
+    for (let i=0;i<mag.length;i++) ema[i] = 0.985*ema[i] + 0.015*mag[i];
+
+    const binHz = nyq / mag.length;
+
+    for (let k=2; k<mag.length-2; k++){
+      const hz = k * binHz;
+      if (hz < 55 || hz > 2000) continue;
+
+      const harm0 = Math.min(mag[k-1], ema[k-1]*1.8);
+      const harm1 = Math.min(mag[k],   ema[k]*1.8);
+      const harm2 = Math.min(mag[k+1], ema[k+1]*1.8);
+
+      const local = (harm0 + harm1 + harm2) / 3;
+      const m = harm1 / (local + 1e-9);
+      const weight = m*m;
+
+      // midi relative to A4=440 reference
+      const midi = 69 + 12 * Math.log2(hz / 440);
+
+      const n = Math.round(midi);
+      const err = midi - n;           // [-0.5,0.5]
+      const centsErr = err * 100;     // semitone -> cents
+
+      // Wrap to [-50,50] and weight
+      wSum += centsErr * weight;
+      eSum += weight;
+    }
+  }
+
+  if (eSum < 1e-9) return 0;
+
+  // If average error is +c, we are sharp vs 440; compensate by subtracting => tuningCents ~ -avgError
+  const avg = wSum / eSum;
+  const tuning = clamp(-avg, -50, 50);
+
+  // Snap to 1-cent for stability
+  return Math.round(tuning);
+}
+function estimateKeyPremium(x, sr, tuningCents){
+  const winSec = 10;
+  const hopSec = 5;
+  const winN = Math.max(4096, Math.floor(winSec * sr));
+  const hopN = Math.max(2048, Math.floor(hopSec * sr));
+
+  const windowKeys = [];
+  for (let start=0; start + winN <= x.length; start += hopN){
+    const seg = x.subarray(start, start+winN);
+    windowKeys.push(estimateKeyWindow(seg, sr, tuningCents));
+  }
+  if (!windowKeys.length){
+    const base = estimateKeyWindow(x, sr, tuningCents);
+    return { ...base, altKey: base.altKey, altMode: base.altMode, confidence: base.confidence };
+  }
+
+  // vote with confidence weights
+  const vote = new Map(); // "C Major" -> score
+  for (const w of windowKeys){
+    const k = `${w.key} ${w.mode}`;
+    vote.set(k, (vote.get(k)||0) + (0.5 + 0.5*w.confidence));
+  }
+  const ranked = [...vote.entries()].sort((a,b)=>b[1]-a[1]);
+  const top = ranked[0][0];
+  const second = ranked.length>1 ? ranked[1][0] : null;
+
+  const [key, mode] = top.split(" ");
+  let altKey = null, altMode = null;
+
+  // choose alt: second best if close, else relative major/minor
+  if (second){
+    const [k2, m2] = second.split(" ");
+    altKey = k2; altMode = m2;
+  } else {
+    const rel = relativeKey(key, mode);
+    altKey = rel.key; altMode = rel.mode;
+  }
+
+  // confidence based on dominance
+  const best = ranked[0][1];
+  const sec = ranked.length>1 ? ranked[1][1] : 0;
+  const conf = clamp01((best - sec) / (Math.abs(best)+1e-9));
+
+  return { key, mode, confidence: conf, altKey, altMode };
+}
+
+function relativeKey(key, mode){
+  // relative major/minor helper
+  const keyNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const idx = keyNames.indexOf(key);
+  if (idx < 0) return { key, mode };
+  if (mode === "Major"){
+    // relative minor is down 3 semitones
+    return { key: keyNames[(idx + 9)%12], mode: "Minor" };
+  } else {
+    // relative major is up 3 semitones
+    return { key: keyNames[(idx + 3)%12], mode: "Major" };
+  }
+}
+
+function estimateKeyWindow(x, sr, tuningCents){
+  // Key detection: tuned chroma + frame rejection for noise/percussion
+  const frame = 4096, hop = 1024;
+  const nyq = sr * 0.5;
+
+  const a4 = 440 * Math.pow(2, (tuningCents || 0) / 1200);
+  const chroma = new Float32Array(12);
+
+  const bassChroma = new Float32Array(12);
+  // HPSS-lite: exponential moving average per-bin to suppress percussive spikes (local-only, fast)
+  let ema = null;
+
+  let frames = 0;
+  let used = 0;
+
+  for (let pos=0; pos + frame <= x.length; pos += hop){
+    const w = windowHann(x.subarray(pos, pos+frame));
+    const mag = fftMag(w);
+    if (!ema) ema = new Float32Array(mag.length);
+    // update EMA (slow) - emphasizes sustained harmonic content over transients
+    for (let i=0;i<mag.length;i++){
+      ema[i] = 0.985*ema[i] + 0.015*mag[i];
+    }
+    frames++;
+
+    // Reject noisy/percussive frames
+    const flat = spectralFlatness(mag);
+    if (flat > 0.62) continue;
+
+    // Adaptive energy gate (ignore near-silence)
+    const rms = frameRms(w);
+    if (rms < 0.004) continue;
+
+    used++;
+
+    const binHz = nyq / mag.length;
+
+    for (let k=2; k<mag.length-2; k++){
+      const hz = k * binHz;
+      if (hz < 55 || hz > 5000) continue;
+
+      // Lightweight spectral whitening (reduce timbre bias)
+      const local = (mag[k-1] + mag[k] + mag[k+1]) / 3;
+      const m = mag[k] / (local + 1e-9);
+
+      // Convert to midi with tuning compensation
+      const midi = 69 + 12 * Math.log2(hz / a4);
+
+      // Soft assignment to nearest semitone + neighbor to reduce detune flip
+      const n = Math.round(midi);
+      const err = midi - n; // in semitones, [-0.5, 0.5]
+      const w0 = 1 - Math.min(1, Math.abs(err)); // triangle weight
+      const w1 = 1 - w0;
+
+      const pc0 = ((n % 12) + 12) % 12;
+      const pc1 = ((n + (err >= 0 ? 1 : -1)) % 12 + 12) % 12;
+
+      let e = m * m;
+
+      // Bass weighting stabilizes perceived root
+      const isBass = hz < 200;
+      if (isBass) e *= 1.55;
+      else if (hz < 400) e *= 1.25;
+
+      chroma[pc0] += e * w0;
+      chroma[pc1] += e * w1;
+
+      // Separate bass histogram for tonic bias in final ranking
+      if (isBass){
+        bassChroma[pc0] += e * w0;
+        bassChroma[pc1] += e * w1;
+      }
+    }
+  }
+
+  if (!used){
+    return { key: "C", mode: "Major", confidence: 0.0, altKey: "A", altMode: "Minor" };
+  }
+
+  // normalize chroma
+  let sum = 0;
+  for (let i=0;i<12;i++) sum += chroma[i];
+  for (let i=0;i<12;i++) chroma[i] = chroma[i] / Math.max(1e-9, sum);
+
+
+  // light circular smoothing across pitch classes (reduces spiky detune artifacts)
+  const sm = new Float32Array(12);
+  for (let i=0;i<12;i++){
+    const a = chroma[(i+11)%12], b = chroma[i], c = chroma[(i+1)%12];
+    sm[i] = 0.62*b + 0.19*(a + c);
+  }
+  // renormalize
+  let smSum = 0;
+  for (let i=0;i<12;i++) smSum += sm[i];
+  for (let i=0;i<12;i++) chroma[i] = sm[i] / Math.max(1e-9, smSum);
+
+  // normalize bass chroma
+  let bsum = 0;
+  for (let i=0;i<12;i++) bsum += bassChroma[i];
+  for (let i=0;i<12;i++) bassChroma[i] = bassChroma[i] / Math.max(1e-9, bsum);
+
+  // Krumhansl-Kessler (classic) profiles
+  const majorProfile = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const minorProfile = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+
+  let bestKey = 0;
+  let bestMode = "Major";
+  let bestScore = -Infinity;
+  let second = -Infinity;
+
+  for (let shift=0; shift<12; shift++){
+    const tonicBias = 0.22*bassChroma[shift] + 0.08*bassChroma[(shift+7)%12];
+    const maj = corr(chroma, rotate(majorProfile, shift)) + tonicBias;
+    const min = corr(chroma, rotate(minorProfile, shift)) + tonicBias;
+
+    if (maj > bestScore) { second = bestScore; bestScore = maj; bestKey = shift; bestMode = "Major"; }
+    else if (maj > second) second = maj;
+
+    if (min > bestScore) { second = bestScore; bestScore = min; bestKey = shift; bestMode = "Minor"; }
+    else if (min > second) second = min;
+  }
+
+  const keyNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+  // confidence: dominance + tonal stability boost (more usable frames -> more confident)
+  const dom = clamp01((bestScore - second) / (Math.abs(bestScore) + 1e-9));
+  const stability = clamp01(used / Math.max(1, frames));
+  const conf = clamp01(0.65*dom + 0.35*stability);
+
+  const rel = relativeKey(keyNames[bestKey], bestMode);
+
+  return {
+    key: keyNames[bestKey],
+    mode: bestMode,
+    confidence: conf,
+    altKey: rel.key,
+    altMode: rel.mode,
+    debug: { tuningCents: tuningCents || 0, frames, used, flatnessGate: 0.62 }
+  };
+}
+
+function estimateEnergy(x) {
+  // RMS -> map to 0..1 with soft saturation
+  let sum = 0;
+  for (let i = 0; i < x.length; i++) sum += x[i] * x[i];
+  const rms = Math.sqrt(sum / Math.max(1, x.length));
+  return clamp01(rms * 3.0);
+}
+
+function estimateAcousticness(x, sr) {
+  // Heuristic: more "acoustic" tends to have
+  // - lower high-frequency energy
+  // - less transient flux (less percussive)
+  const frame = 2048, hop = 512;
+  const nyq = sr * 0.5;
+  const hiHz = 4000;
+
+  let hiEnergy = 0, totalEnergy = 0, flux = 0, frames = 0;
+  let prevMag = null;
+
+  for (let pos = 0; pos + frame <= x.length; pos += hop) {
+    const w = windowHann(x.subarray(pos, pos + frame));
+    const mag = fftMag(w);
+    frames++;
+
+    // band energies
+    const binHz = nyq / mag.length;
+    let hi = 0, tot = 0;
+    for (let k = 0; k < mag.length; k++) {
+      const hz = k * binHz;
+      const e = mag[k] * mag[k];
+      tot += e;
+      if (hz >= hiHz) hi += e;
+    }
+    hiEnergy += hi;
+    totalEnergy += tot;
+
+    if (prevMag) {
+      let f = 0;
+      for (let k = 0; k < mag.length; k++) {
+        const d = Math.max(0, mag[k] - prevMag[k]);
+        f += d;
+      }
+      flux += f;
+    }
+    prevMag = mag;
+  }
+
+  if (frames === 0) return 0.5;
+
+  const hiRatio = hiEnergy / Math.max(1e-9, totalEnergy);  // 0..1
+  const fluxNorm = flux / frames;
+
+  // Map: acoustic ↑ when hiRatio ↓ and flux ↓
+  const a = clamp01(1.0 - (hiRatio * 1.8));            // punish bright
+  const b = clamp01(1.0 - (fluxNorm / 150.0));         // punish percussive
+  return clamp01(0.6 * a + 0.4 * b);
+}
+
+function estimateDanceability(bpm, bpmConf, energy) {
+  // Danceability heuristic:
+  // - favors tempos around 115–130
+  // - favors high rhythmic confidence
+  // - favors medium/high energy
+  const tempoScore = Math.exp(-Math.pow((bpm - 122) / 30, 2)); // gaussian
+  const confScore = clamp01(bpmConf);
+  const energyScore = clamp01((energy - 0.2) / 0.8);
+  return clamp01(0.45 * tempoScore + 0.35 * confScore + 0.20 * energyScore);
+}
+
+function estimateHappiness(keyInfo, bpm, energy, acoustic) {
+  // Happiness heuristic:
+  // - major keys tend to feel happier
+  // - moderate/high bpm tends happier
+  // - brighter / less acoustic tends happier
+  const modeBonus = keyInfo.mode === "Major" ? 0.18 : -0.10;
+  const tempo = clamp01((bpm - 70) / 110);      // 70..180
+  const e = clamp01((energy - 0.15) / 0.85);
+  const bright = clamp01(1.0 - acoustic);       // inverse acousticness
+  return clamp01(0.35 * tempo + 0.30 * e + 0.25 * bright + 0.10 + modeBonus);
+}
+
+function estimateBPM(x, sr) {
+  // 1) Compute onset envelope using spectral flux over STFT magnitudes
+  // 2) Autocorrelate envelope in 60–200 BPM range
+  // 3) Choose peak, then apply half/double correction to avoid crazy 344 BPM type results
+
+  const env = onsetEnvelope(x, sr);
+  const targetSR = env.sr;
+  const e = env.env;
+
+  const minBpm = 60, maxBpm = 200;
+  const minLag = Math.floor((60 / maxBpm) * targetSR);
+  const maxLag = Math.floor((60 / minBpm) * targetSR);
+
+  // Remove mean
+  const mean = e.reduce((a,b)=>a+b,0) / Math.max(1, e.length);
+  const z = e.map(v => v - mean);
+
+  let bestLag = minLag;
+  let bestScore = -Infinity;
+  let secondScore = -Infinity;
+
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let s = 0;
+    for (let i = lag; i < z.length; i++) s += z[i] * z[i - lag];
+    if (s > bestScore) { secondScore = bestScore; bestScore = s; bestLag = lag; }
+    else if (s > secondScore) secondScore = s;
+  }
+
+  let bpm = 60 * targetSR / bestLag;
+
+  // Half/double correction: keep in [minBpm, maxBpm] and prefer near 80–160
+  bpm = normalizeTempo(bpm);
+
+  // confidence from peak contrast
+  const conf = clamp01((bestScore - secondScore) / (Math.abs(bestScore) + 1e-9));
+
+  return { bpm: Math.round(bpm), confidence: conf };
+}
+
+function normalizeTempo(bpm) {
+  // Bring BPM into a sensible range, avoiding octave errors (2x / 0.5x).
+  // Prefer the value closest to 120 within [60, 200].
+  const candidates = [];
+  let v = bpm;
+  for (let i = 0; i < 4; i++) { candidates.push(v); v *= 0.5; }
+  v = bpm;
+  for (let i = 0; i < 4; i++) { candidates.push(v); v *= 2.0; }
+
+  const filtered = candidates.filter(t => t >= 60 && t <= 200);
+  if (!filtered.length) return clamp(bpm, 60, 200);
+
+  let best = filtered[0];
+  let bestDist = Math.abs(best - 120);
+  for (const t of filtered) {
+    const d = Math.abs(t - 120);
+    if (d < bestDist) { bestDist = d; best = t; }
+  }
+  return best;
+}
+
+
+function normalizeEnv(env){
+  const sm=smooth(env,4);
+  const mx=Math.max(...sm,1e-9);
+  return sm.map(v=>v/mx);
+}
+function onsetEnvelopeBands(x, sr){
+  // Spectral-flux onset envelopes in 3 bands + fullband
+  const frame = 2048, hop = 512;
+  const nyq = sr/2;
+  const binHz = nyq / (frame/2);
+  const kLowMax = Math.max(2, Math.floor(200/binHz));
+  const kMidMax = Math.max(kLowMax+1, Math.floor(2000/binHz));
+  const kHighMax = Math.max(kMidMax+1, Math.floor(8000/binHz));
+  const envAll=[], envLow=[], envMid=[], envHigh=[];
+  let prev=null;
+  for(let pos=0; pos+frame<=x.length; pos+=hop){
+    const w = windowHann(x.subarray(pos,pos+frame));
+    const mag = fftMag(w);
+    if(prev){
+      let fluxAll=0, fluxL=0, fluxM=0, fluxH=0;
+      for(let k=0;k<mag.length;k++){
+        const d = mag[k]-prev[k];
+        if(d>0){
+          fluxAll += d;
+          if(k<=kLowMax) fluxL += d;
+          else if(k<=kMidMax) fluxM += d;
+          else if(k<=kHighMax) fluxH += d;
+        }
+      }
+      envAll.push(fluxAll);
+      envLow.push(fluxL);
+      envMid.push(fluxM);
+      envHigh.push(fluxH);
+    }else{
+      envAll.push(0); envLow.push(0); envMid.push(0); envHigh.push(0);
+    }
+    prev = mag;
+  }
+  // Normalize each envelope
+  return {
+    sr: sr*(1/hop), // envelope sample rate
+    all: normalizeEnv(envAll),
+    low: normalizeEnv(envLow),
+    mid: normalizeEnv(envMid),
+    high: normalizeEnv(envHigh),
+  };
+}
+function onsetEnvelope(x, sr) {
+  // Downmix already mono; compute STFT magnitudes and spectral flux
+  const frame = 2048, hop = 512;
+  const env = [];
+  let prev = null;
+
+  for (let pos = 0; pos + frame <= x.length; pos += hop) {
+    const w = windowHann(x.subarray(pos, pos + frame));
+    const mag = fftMag(w);
+    if (prev) {
+      let flux = 0;
+      for (let k = 0; k < mag.length; k++) {
+        const d = mag[k] - prev[k];
+        if (d > 0) flux += d;
+      }
+      env.push(flux);
+    } else {
+      env.push(0);
+    }
+    prev = mag;
+  }
+
+  // Smooth + normalize
+  const sm = smooth(env, 4);
+  const mx = Math.max(...sm, 1e-9);
+  const norm = sm.map(v => v / mx);
+
+  // Envelope sampling rate = sr / hop
+  return { env: norm, sr: sr / hop };
+}
+
+function estimateKey(x, sr) {
+  // Chromagram (12 bins) via STFT + mapping bins to pitch classes
+  // Then correlate with Krumhansl major/minor profiles to pick key+mode
+  const frame = 4096, hop = 1024;
+  const nyq = sr * 0.5;
+
+  const chroma = new Float32Array(12);
+  let frames = 0;
+
+  for (let pos = 0; pos + frame <= x.length; pos += hop) {
+    const w = windowHann(x.subarray(pos, pos + frame));
+    const mag = fftMag(w);
+    frames++;
+
+    const binHz = nyq / mag.length;
+    for (let k = 1; k < mag.length; k++) {
+      const hz = k * binHz;
+      if (hz < 55 || hz > 5000) continue; // ignore very low & ultra high
+
+      const midi = 69 + 12 * Math.log2(hz / 440);
+      const pc = ((Math.round(midi) % 12) + 12) % 12;
+      const e = mag[k] * mag[k];
+      chroma[pc] += e;
+    }
+  }
+
+  if (frames === 0) {
+    return { key: "C", mode: "Major", confidence: 0.0 };
+  }
+
+  // normalize chroma
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += chroma[i];
+  for (let i = 0; i < 12; i++) chroma[i] = chroma[i] / Math.max(1e-9, sum);
+
+  const majorProfile = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const minorProfile = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+
+  let bestKey = 0;
+  let bestMode = "Major";
+  let bestScore = -Infinity;
+  let second = -Infinity;
+
+  for (let shift = 0; shift < 12; shift++) {
+    const maj = corr(chroma, rotate(majorProfile, shift));
+    const min = corr(chroma, rotate(minorProfile, shift));
+
+    if (maj > bestScore) { second = bestScore; bestScore = maj; bestKey = shift; bestMode = "Major"; }
+    else if (maj > second) second = maj;
+
+    if (min > bestScore) { second = bestScore; bestScore = min; bestKey = shift; bestMode = "Minor"; }
+    else if (min > second) second = min;
+  }
+
+  const conf = clamp01((bestScore - second) / (Math.abs(bestScore) + 1e-9));
+  const keyNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  return { key: keyNames[bestKey], mode: bestMode, confidence: conf };
+}
+
+// ---------- FFT + helpers (simple radix-2) ----------
+
+
+function frameRms(x){
+  let s = 0;
+  for (let i=0;i<x.length;i++){
+    const v = x[i];
+    s += v*v;
+  }
+  return Math.sqrt(s / Math.max(1, x.length));
+}
+
+function spectralFlatness(mag){
+  // geometric mean / arithmetic mean of magnitude spectrum
+  let logSum = 0;
+  let linSum = 0;
+  let n = 0;
+  // skip DC and extreme bins
+  for (let i=2;i<mag.length-2;i++){
+    const v = mag[i] + 1e-12;
+    logSum += Math.log(v);
+    linSum += v;
+    n++;
+  }
+  const g = Math.exp(logSum / Math.max(1, n));
+  const a = linSum / Math.max(1, n);
+  return g / Math.max(1e-12, a);
+}
+function windowHann(x) {
+  const n = x.length;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+    out[i] = x[i] * w;
+  }
+  return out;
+}
+
+function fftMag(x) {
+  // Returns magnitudes for bins 0..N/2-1
+  const N = x.length;
+  const re = new Float32Array(N);
+  const im = new Float32Array(N);
+  re.set(x);
+
+  fftInPlace(re, im);
+
+  const half = N >> 1;
+  const mag = new Float32Array(half);
+  for (let k = 0; k < half; k++) {
+    mag[k] = Math.hypot(re[k], im[k]);
+  }
+  return mag;
+}
+
+function fftInPlace(re, im) {
+  const n = re.length;
+  // bit-reversal
+  let j = 0;
+  for (let i = 1; i < n; i++) {
+    let bit = n >> 1;
+    while (j & bit) { j ^= bit; bit >>= 1; }
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  // Cooley–Tukey
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len;
+    const wlenRe = Math.cos(ang);
+    const wlenIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1, wIm = 0;
+      for (let k = 0; k < (len >> 1); k++) {
+        const uRe = re[i + k], uIm = im[i + k];
+        const vRe = re[i + k + (len >> 1)] * wRe - im[i + k + (len >> 1)] * wIm;
+        const vIm = re[i + k + (len >> 1)] * wIm + im[i + k + (len >> 1)] * wRe;
+
+        re[i + k] = uRe + vRe;
+        im[i + k] = uIm + vIm;
+        re[i + k + (len >> 1)] = uRe - vRe;
+        im[i + k + (len >> 1)] = uIm - vIm;
+
+        const nextWRe = wRe * wlenRe - wIm * wlenIm;
+        const nextWIm = wRe * wlenIm + wIm * wlenRe;
+        wRe = nextWRe; wIm = nextWIm;
+      }
+    }
+  }
+}
+
+function smooth(arr, radius) {
+  const out = new Array(arr.length).fill(0);
+  for (let i = 0; i < arr.length; i++) {
+    let s = 0, c = 0;
+    for (let j = -radius; j <= radius; j++) {
+      const k = i + j;
+      if (k >= 0 && k < arr.length) { s += arr[k]; c++; }
+    }
+    out[i] = s / Math.max(1, c);
+  }
+  return out;
+}
+
+function rotate(profile, shift) {
+  const out = new Array(12);
+  for (let i = 0; i < 12; i++) out[(i + shift) % 12] = profile[i];
+  return out;
+}
+
+function corr(a, b) {
+  // correlation between normalized chroma and profile
+  let meanA = 0, meanB = 0;
+  for (let i = 0; i < 12; i++) { meanA += a[i]; meanB += b[i]; }
+  meanA /= 12; meanB /= 12;
+
+  let num = 0, denA = 0, denB = 0;
+  for (let i = 0; i < 12; i++) {
+    const da = a[i] - meanA;
+    const db = b[i] - meanB;
+    num += da * db;
+    denA += da * da;
+    denB += db * db;
+  }
+  return num / Math.max(1e-9, Math.sqrt(denA * denB));
+}
+
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
+function fmt01(x){ return Number.isFinite(x) ? (Math.round(x*100)/100).toFixed(2) : "—"; }
+
+function csv(v){
+  const s = String(v ?? "");
+  if (/[",\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+  return s;
+}
+function escapeHtml(s){
+  return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+}
+
+})();
+
+</script>
+
+
+<script>
+(function(){
+  var supportUrl="https://buymeacoffee.com/garebear99";
+  function openSupport(){ window.open(supportUrl,"_blank","noopener"); }
+  var share=document.getElementById("btnShare");
+  if(share) share.addEventListener("click", async function(){
+    var data={title:document.title,text:"Universal Audio Analyzer — free local BPM, key and stem splitter",url:location.href};
+    try{ if(navigator.share){ await navigator.share(data); }
+      else if(navigator.clipboard){ await navigator.clipboard.writeText(location.href); share.textContent="Link copied"; setTimeout(function(){share.textContent="Share";},2000); }
+    }catch(e){}
+  });
+  var sup=document.getElementById("btnBecomeSupporter"); if(sup) sup.addEventListener("click",openSupport);
+  var don=document.getElementById("btnDonate"); if(don) don.addEventListener("click",openSupport);
+  var start=document.getElementById("btnSupportTimerStart"), label=document.getElementById("supportTimerLabel"), timer=null;
+  if(start&&label) start.addEventListener("click",function(){
+    if(timer){ clearInterval(timer); timer=null; label.textContent="30s optional sponsor message timer"; start.textContent="Start"; return; }
+    var left=30; start.textContent="Stop"; label.textContent=left+"s optional sponsor message timer";
+    timer=setInterval(function(){ left--; if(left<=0){ clearInterval(timer); timer=null; label.textContent="Thank you for supporting TizWildin Entertainment"; start.textContent="Start"; }
+      else label.textContent=left+"s optional sponsor message timer"; },1000);
+  });
+})();
+</script>
+</body>
+
+</html>

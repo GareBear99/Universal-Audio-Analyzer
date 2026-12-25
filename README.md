@@ -6,7 +6,7 @@
 
 **https://garebear99.github.io/Universal-Audio-Analyzer/** — free, runs entirely in your browser, no uploads, no account.
 
-Drop audio files in and get BPM (with half/double alt), key and mode, Camelot code, confidence, energy, danceability, happiness and acousticness, then split the latest track into downloadable WAV stems with the built-in lightweight stem splitter.
+Drop audio files in and get BPM (with half/double alt), key and mode, Camelot code, confidence, BS.1770 integrated loudness, true peak, loudness range, stereo correlation/width, mono fold-down, spectrum bands/centroid/rolloff, chord and structure estimates, energy, danceability, happiness and acousticness, then split stems or devoice the latest track into a downloadable instrumental WAV.
 
 ## What it does
 
@@ -16,7 +16,7 @@ Drop audio files in and get BPM (with half/double alt), key and mode, Camelot co
 
 ## Honest limits
 
-- Analysis uses the first 120 seconds of each file and local heuristics; BPM and key are estimates with reported confidence, not ground truth.
+- Tempo/key analyse the full track up to 240 s, then three distributed windows; loudness/stereo/spectrum measure the complete file. BPM, key, chords and structure are estimates with reported confidence, not ground truth. Relative major/minor remains genuinely ambiguous from pitch-class content alone.
 - The stem splitter is mid/side and band splitting, not neural source separation. Centered vocals are approximated by a 200 Hz–5.2 kHz band-pass of the mid signal; expect bleed. For neural separation, see the companion StemMaid tool.
 - Sponsor and ticket endpoints from the base template are not wired to a backend: sponsor slots render house creatives, and ticket payloads are generated locally for you to wire to any backend. AdSense is not enabled.
 - Decoded audio for stem splitting is held in page memory; reloading the page means re-dropping the track to split it.
@@ -36,6 +36,7 @@ Drop audio files in and get BPM (with half/double alt), key and mode, Camelot co
 - [GlueMaid Lite](https://garebear99.github.io/GlueMaid/) — free zero-latency bus glue compressor
 - [SpaceMaid](https://garebear99.github.io/SpaceMaid/) — free zero-latency spatial reverb for macOS
 - [TizWildin Entertainment HUB](https://garebear99.github.io/TizWildinEntertainmentHUB/) — plugins, music and tools
+- [Gatorrent](https://garebear99.github.io/Gatorrent/) — peer distribution
 - Support: https://buymeacoffee.com/garebear99
 
 ## Licence

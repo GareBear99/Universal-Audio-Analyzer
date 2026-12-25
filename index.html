@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
 
   <title>Universal Audio Analyzer — BPM, Key & Stem Splitter</title>
-<meta name="description" content="Free local browser audio analyzer: BPM, key, Camelot, energy, danceability, happiness and acousticness, plus a lightweight mid/side stem splitter with WAV downloads. No uploads." />
+<meta name="description" content="Free local browser audio analyzer: BPM, key, Camelot, BS.1770 loudness, true peak, stereo, spectrum, chords, structure, plus a lightweight mid/side stem splitter with WAV downloads. No uploads." />
 
 
 
@@ -1068,7 +1068,7 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
       <div class="aa-header-actions" aria-label="Actions">
 
-    <button id="stemToggleBtn" class="aa-btn ghost" type="button">Stem Splitter</button>
+    <button id="stemToggleBtn" class="aa-btn ghost" type="button">Stem Splitter + Devoicer</button>
 
 <button id="exportCsvBtn" class="aa-btn ghost" type="button" disabled>Export CSV</button>
 
@@ -1138,6 +1138,8 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
 
 
+  <section id="proPanel" class="aa-card hidden"></section>
+
   <section class="aa-card">
 
     <div class="aa-table-head">
@@ -1193,6 +1195,16 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
   <div style="display:none"><button id="btnPrimary" type="button"></button><button id="btnFx" type="button"></button></div>
 
+  <section class="aa-card"><h2 class="aa-h2">More from TizWildin</h2>
+  <p class="aa-tiny">
+  <a href="https://garebear99.github.io/Voxel_Audio/">Voxel Audio</a> ·
+  <a href="https://garebear99.github.io/BannerBass/">BannerBass</a> ·
+  <a href="https://garebear99.github.io/GlueMaid/">GlueMaid</a> ·
+  <a href="https://garebear99.github.io/SpaceMaid/">SpaceMaid</a> ·
+  <a href="https://garebear99.github.io/MasterMaid/">MasterMaid</a> ·
+  <a href="https://garebear99.github.io/Gatorrent/">Gatorrent</a> ·
+  <a href="https://garebear99.github.io/TizWildinEntertainmentHUB/">TizWildin Entertainment HUB</a>
+  </p></section>
 </main>
 
   </div>
@@ -1431,7 +1443,7 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
   <div class="panelHd">
 
-    <div class="panelTitle">Stem Splitter</div>
+    <div class="panelTitle">Stem Splitter + Devoicer</div>
 
     <button class="panelX" id="stemClose" aria-label="Close" type="button">✕</button>
 
@@ -1441,7 +1453,7 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
     <div class="muted" style="margin-bottom:10px">
 
-      100% local, no uploads. This is a lightweight splitter (not AI) using mid/side + band splitting. Best for quick DJ prep.
+      100% local, no uploads. Stem splitter uses mid/side + band splitting. Devoicer removes centre-panned vocals with a spectral centre-dominance mask and returns the instrumental plus the removed vocal; stereo backing survives, centre backing and reverb tails bleed — stated plainly, measured in the paper. For neural separation quality use StemMaid.
 
     </div>
 
@@ -1478,6 +1490,9 @@ select.aa-input{background:rgba(255,255,255,.06); color:inherit; border:1px soli
 
 
       <button id="splitLatestBtn" class="aa-btn" type="button" disabled>Split latest track</button>
+      <label class="pill" style="display:flex; gap:8px; align-items:center"><span>Devoice strength</span>
+      <input id="devoiceStrength" type="range" min="0" max="100" value="85" /></label>
+      <button id="devoiceBtn" class="aa-btn" type="button" disabled>Devoice latest track (instrumental)</button>
 
     </div>
 
@@ -2491,6 +2506,8 @@ const stemToggleBtn = document.getElementById('stemToggleBtn');
 const stemPanel = document.getElementById('stemPanel');
 const stemClose = document.getElementById('stemClose');
 const splitLatestBtn = document.getElementById('splitLatestBtn');
+const devoiceBtn = document.getElementById('devoiceBtn');
+const devoiceStrength = document.getElementById('devoiceStrength');
 const stemModeSel = document.getElementById('stemMode');
 const stemNormalize = document.getElementById('stemNormalize');
 const stemStatus = document.getElementById('stemStatus');
@@ -2566,15 +2583,25 @@ async function analyzeFiles(files) {
       const mono = toMono(audio);
       const sr = audio.sampleRate;
 
-      // Use only first N seconds for speed and stability
-      const maxSec = 120;
-      const maxN = Math.min(mono.length, Math.floor(sr * maxSec));
-      const x = mono.subarray(0, maxN);
+      // Full track up to 240 s; longer files use three distributed 80 s windows
+      // (start / middle / end) for tempo+key so intros and outros both vote.
+      // Loudness/stereo/spectrum below always measure the complete file.
+      let x;
+      if (mono.length <= sr*240) x = mono;
+      else { const w=Math.floor(sr*80), mid=Math.floor(mono.length/2-w/2);
+        x=new Float32Array(w*3); x.set(mono.subarray(0,w),0);
+        x.set(mono.subarray(mid,mid+w),w); x.set(mono.subarray(mono.length-w),w*2); }
 
       const bpmInfo = estimateBPMPremium(x, sr);
       const tuning = estimateTuningCents(x, sr);
       const keyInfo = estimateKeyPremium(x, sr, tuning);
 
+      const t0=performance.now();
+      const L=audio.getChannelData(0), R=audio.numberOfChannels>1?audio.getChannelData(1):L;
+      const pro=measurePro(L,R,sr);
+      const chords=estimateChords(x,sr,tuning,bpmInfo.bpm);
+      const structure=estimateStructure(mono,sr);
+      const analysisMs=Math.round(performance.now()-t0);
       const energy = estimateEnergy(x);
       const acoustic = estimateAcousticness(x, sr);
       const dance = estimateDanceability(bpmInfo.bpm, bpmInfo.confidence, energy);
@@ -2596,7 +2623,7 @@ async function analyzeFiles(files) {
         dance,
         happy,
         acoustic,
-        raw: { bpmInfo, keyInfo, sr, samplesUsed: x.length },
+        raw: { bpmInfo, keyInfo, sr, samplesUsed: x.length, pro, chords, structure, analysisMs },
         fileKey: fKey
       };
 
@@ -2613,6 +2640,7 @@ async function analyzeFiles(files) {
       sMode.textContent = row.mode;
       sConf.textContent = `${Math.round(row.bpmConfidence * 100)}%`;
       summary.classList.remove("hidden");
+      renderPro(row);
 
     } catch (err) {
       console.error(err);
@@ -2853,7 +2881,7 @@ function closeStemPanel(){
 function updateStemUiAvailability(){
   if(!splitLatestBtn) return;
   const hasLatest = results && results.length>0;
-  splitLatestBtn.disabled = !hasLatest;
+  splitLatestBtn.disabled = !hasLatest; if(devoiceBtn) devoiceBtn.disabled = !hasLatest;
   if(stemStatus){
     stemStatus.textContent = hasLatest ? 'Ready. Click “Split latest track” to generate downloadable WAV stems.' : 'Drop and analyze a track first, then split stems.';
   }
@@ -2891,6 +2919,54 @@ if(splitLatestBtn){
     } finally {
       updateStemUiAvailability();
     }
+  });
+}
+
+// --- Devoicer: spectral centre-dominance vocal removal ---
+function devoice(entry, strength){
+  const {sr, ch0:L, ch1:R, name} = entry; const n=L.length;
+  const N=2048, hop=512, win=new Float32Array(N);
+  for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+  const vocL=new Float32Array(n), vocR=new Float32Array(n), norm=new Float32Array(n);
+  const reL=new Float32Array(N),imL=new Float32Array(N),reR=new Float32Array(N),imR=new Float32Array(N);
+  const s01=Math.max(0,Math.min(1,strength));
+  for(let pos=0;pos+N<=n;pos+=hop){
+    for(let i=0;i<N;i++){reL[i]=L[pos+i]*win[i];imL[i]=0;reR[i]=R[pos+i]*win[i];imR[i]=0;}
+    fftInPlace(reL,imL); fftInPlace(reR,imR);
+    for(let k=0;k<N;k++){
+      const hz=Math.min(k,N-k)*sr/N;
+      const mRe=(reL[k]+reR[k])/2, mIm=(imL[k]+imR[k])/2;
+      const sRe=(reL[k]-reR[k])/2, sIm=(imL[k]-imR[k])/2;
+      const midE=mRe*mRe+mIm*mIm, sideE=sRe*sRe+sIm*sIm;
+      // centre dominance: 1 when purely centre, 0 when purely side
+      let centre=midE/(midE+sideE+1e-12);
+      centre=Math.pow(centre,1.2);
+      const band=(hz>=140&&hz<=9000)?1:0; // vocal band; bass/air centre content preserved
+      const mask=Math.min(1,s01*centre*1.5)*band;
+      reL[k]=mRe*mask; imL[k]=mIm*mask; reR[k]=mRe*mask; imR[k]=mIm*mask;
+    }
+    // inverse FFT via conjugate trick
+    for(let i=0;i<N;i++){imL[i]=-imL[i];imR[i]=-imR[i];}
+    fftInPlace(reL,imL); fftInPlace(reR,imR);
+    for(let i=0;i<N;i++){const w=win[i]/N; vocL[pos+i]+=reL[i]*w; vocR[pos+i]+=reR[i]*w; norm[pos+i]+=win[i]*win[i];}
+  }
+  for(let i=0;i<n;i++){if(norm[i]>1e-6){vocL[i]/=norm[i];vocR[i]/=norm[i];}}
+  const instL=new Float32Array(n),instR=new Float32Array(n);
+  for(let i=0;i<n;i++){instL[i]=L[i]-vocL[i];instR[i]=R[i]-vocR[i];}
+  return {name,sr,stems:[{label:'Instrumental (devoiced)',L:instL,R:instR},{label:'Removed vocal (centre)',L:vocL,R:vocR}]};
+}
+if(devoiceBtn){
+  devoiceBtn.addEventListener('click', async ()=>{
+    if(!results||!results.length)return;
+    const latest=results[0];const fKey=latest.fileKey||`${latest.name}|${latest.raw?.samplesUsed||0}`;
+    const entry=audioStore.get(fKey);
+    if(!entry){stemStatus.textContent='Original audio not found in memory. Re-drop the track to devoice.';return;}
+    try{stemStatus.textContent='Devoicing…';devoiceBtn.disabled=true;
+      const strength=(parseInt(devoiceStrength?.value||'85',10))/100;
+      renderStemOutputs(devoice(entry,strength));
+      stemStatus.textContent='Done. Instrumental (devoiced) and removed centre vocal below. Centre backing/reverb bleed is expected; see paper for measured limits.';
+    }catch(e){stemStatus.textContent=`Devoice failed: ${e&&e.message?e.message:e}`;}
+    finally{updateStemUiAvailability();}
   });
 }
 // --- end Stem Splitter ---
@@ -3305,7 +3381,7 @@ function relativeKey(key, mode){
 
 function estimateKeyWindow(x, sr, tuningCents){
   // Key detection: tuned chroma + frame rejection for noise/percussion
-  const frame = 4096, hop = 1024;
+  const frame = 4096, hop = 2048;
   const nyq = sr * 0.5;
 
   const a4 = 440 * Math.pow(2, (tuningCents || 0) / 1200);
@@ -3344,9 +3420,11 @@ function estimateKeyWindow(x, sr, tuningCents){
       const hz = k * binHz;
       if (hz < 55 || hz > 5000) continue;
 
-      // Lightweight spectral whitening (reduce timbre bias)
-      const local = (mag[k-1] + mag[k] + mag[k+1]) / 3;
-      const m = mag[k] / (local + 1e-9);
+      // Peak-picked magnitude only. The previous whitened ratio mag/local is
+      // ~1 for every bin including the noise floor, which flattened chroma
+      // toward low-frequency bin count and biased keys (C minor artefact).
+      if (!(mag[k] > mag[k-1] && mag[k] >= mag[k+1])) continue;
+      const m = mag[k];
 
       // Convert to midi with tuning compensation
       const midi = 69 + 12 * Math.log2(hz / a4);
@@ -3360,7 +3438,7 @@ function estimateKeyWindow(x, sr, tuningCents){
       const pc0 = ((n % 12) + 12) % 12;
       const pc1 = ((n + (err >= 0 ? 1 : -1)) % 12 + 12) % 12;
 
-      let e = m * m;
+      let e = Math.pow(m, 1.5);
 
       // Bass weighting stabilizes perceived root
       const isBass = hz < 200;
@@ -3405,8 +3483,14 @@ function estimateKeyWindow(x, sr, tuningCents){
   for (let i=0;i<12;i++) bassChroma[i] = bassChroma[i] / Math.max(1e-9, bsum);
 
   // Krumhansl-Kessler (classic) profiles
-  const majorProfile = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
-  const minorProfile = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  // Ensemble: Krumhansl-Kessler averaged with Temperley (2001) profiles, which
+  // separate relative major/minor better on popular/EDM material.
+  const kkMaj=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const kkMin=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  const tMaj=[5,2,3.5,2,4.5,4,2,4.5,2,3.5,1.5,4];
+  const tMin=[5,2,3.5,4.5,2,4,2,4.5,3.5,2,1.5,4];
+  const majorProfile=kkMaj.map((v,i)=>(v+tMaj[i])/2);
+  const minorProfile=kkMin.map((v,i)=>(v+tMin[i])/2);
 
   let bestKey = 0;
   let bestMode = "Major";
@@ -3414,7 +3498,7 @@ function estimateKeyWindow(x, sr, tuningCents){
   let second = -Infinity;
 
   for (let shift=0; shift<12; shift++){
-    const tonicBias = 0.22*bassChroma[shift] + 0.08*bassChroma[(shift+7)%12];
+    const tonicBias = 0.55*bassChroma[shift] + 0.15*bassChroma[(shift+7)%12] - 0.18*bassChroma[(shift+9)%12];
     const maj = corr(chroma, rotate(majorProfile, shift)) + tonicBias;
     const min = corr(chroma, rotate(minorProfile, shift)) + tonicBias;
 
@@ -3667,7 +3751,7 @@ function onsetEnvelope(x, sr) {
 function estimateKey(x, sr) {
   // Chromagram (12 bins) via STFT + mapping bins to pitch classes
   // Then correlate with Krumhansl major/minor profiles to pick key+mode
-  const frame = 4096, hop = 1024;
+  const frame = 4096, hop = 2048;
   const nyq = sr * 0.5;
 
   const chroma = new Float32Array(12);
@@ -3699,8 +3783,14 @@ function estimateKey(x, sr) {
   for (let i = 0; i < 12; i++) sum += chroma[i];
   for (let i = 0; i < 12; i++) chroma[i] = chroma[i] / Math.max(1e-9, sum);
 
-  const majorProfile = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
-  const minorProfile = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  // Ensemble: Krumhansl-Kessler averaged with Temperley (2001) profiles, which
+  // separate relative major/minor better on popular/EDM material.
+  const kkMaj=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const kkMin=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  const tMaj=[5,2,3.5,2,4.5,4,2,4.5,2,3.5,1.5,4];
+  const tMin=[5,2,3.5,4.5,2,4,2,4.5,3.5,2,1.5,4];
+  const majorProfile=kkMaj.map((v,i)=>(v+tMaj[i])/2);
+  const minorProfile=kkMin.map((v,i)=>(v+tMin[i])/2);
 
   let bestKey = 0;
   let bestMode = "Major";
@@ -3863,6 +3953,156 @@ function csv(v){
 }
 function escapeHtml(s){
   return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+}
+// ===== Professional measurement layer v7 (BS.1770 loudness, true peak, stereo, spectrum, chords, structure) =====
+function kWeightCoeffs(sr){
+  // ITU-R BS.1770 K-weighting: stage1 high shelf, stage2 high-pass (RBJ forms of the standard filters)
+  function shelf(f,G,Q){const A=Math.pow(10,G/40),w=2*Math.PI*f/sr,c=Math.cos(w),s=Math.sin(w),al=s/(2*Q),sq=2*Math.sqrt(A)*al;
+    return {b0:A*((A+1)+(A-1)*c+sq),b1:-2*A*((A-1)+(A+1)*c),b2:A*((A+1)+(A-1)*c-sq),a0:(A+1)-(A-1)*c+sq,a1:2*((A-1)-(A+1)*c),a2:(A+1)-(A-1)*c-sq};}
+  function hp(f,Q){const w=2*Math.PI*f/sr,c=Math.cos(w),s=Math.sin(w),al=s/(2*Q);
+    return {b0:(1+c)/2,b1:-(1+c),b2:(1+c)/2,a0:1+al,a1:-2*c,a2:1-al};}
+  return [shelf(1681.974450955533,3.999843853973347,0.7071752369554196),hp(38.13547087602444,0.5003270373238773)];
+}
+function runBiquad(x,c){const y=new Float32Array(x.length);let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<x.length;i++){const x0=x[i];const y0=(c.b0*x0+c.b1*x1+c.b2*x2-c.a1*y1-c.a2*y2)/c.a0;y[i]=y0;x2=x1;x1=x0;y2=y1;y1=y0;}return y;}
+function gatedLoudness(chans,sr){
+  const [s1,s2]=kWeightCoeffs(sr);
+  const kw=chans.map(ch=>runBiquad(runBiquad(ch,s1),s2));
+  const block=Math.floor(sr*0.4),hop=Math.floor(sr*0.1),n=kw[0].length;
+  const energies=[];
+  for(let pos=0;pos+block<=n;pos+=hop){let e=0;for(const ch of kw){let s=0;for(let i=pos;i<pos+block;i++)s+=ch[i]*ch[i];e+=s/block;}energies.push(e);}
+  if(!energies.length)return{lufs:null,lra:null,shortMax:null};
+  const toL=e=>-0.691+10*Math.log10(Math.max(e,1e-12));
+  let kept=energies.filter(e=>toL(e)>-70);
+  if(!kept.length)return{lufs:-Infinity,lra:0,shortMax:-Infinity};
+  let mean=kept.reduce((a,b)=>a+b,0)/kept.length;const rel=toL(mean)-10;
+  kept=kept.filter(e=>toL(e)>rel);mean=kept.reduce((a,b)=>a+b,0)/kept.length;
+  const integrated=toL(mean);
+  // LRA: 3 s short-term, 100 ms hop, abs -70, rel -20, 10th-95th percentile
+  const stBlock=Math.floor(sr*3),st=[];
+  for(let pos=0;pos+stBlock<=n;pos+=hop){let e=0;for(const ch of kw){let s=0;for(let i=pos;i<pos+stBlock;i+=4)s+=ch[i]*ch[i];e+=s/(stBlock/4);}st.push(toL(e));}
+  let lra=null,shortMax=st.length?Math.max(...st):null;
+  const stKept=st.filter(v=>v>-70&&v>integrated-20).sort((a,b)=>a-b);
+  if(stKept.length>1){const p=q=>stKept[Math.min(stKept.length-1,Math.floor(q*stKept.length))];lra=p(0.95)-p(0.10);}
+  return{lufs:integrated,lra,shortMax};
+}
+function truePeakDb(chans){
+  let peak=0;
+  for(const ch of chans){for(let i=0;i<ch.length;i++){const a=Math.abs(ch[i]);if(a>peak)peak=a;}
+    // 4x Catmull-Rom inter-sample estimate
+    for(let i=1;i<ch.length-2;i++){const p0=ch[i-1],p1=ch[i],p2=ch[i+1],p3=ch[i+2];
+      for(let t=0.25;t<1;t+=0.25){const t2=t*t,t3=t2*t;
+        const v=0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+        const a=Math.abs(v);if(a>peak)peak=a;}}}
+  return peak>0?20*Math.log10(peak):-Infinity;
+}
+function measurePro(L,R,sr){
+  const n=L.length;let peak=0,sumSq=0,dc=0,corrNum=0,lSq=0,rSq=0,midSq=0,sideSq=0;
+  for(let i=0;i<n;i++){const l=L[i],r=R[i];peak=Math.max(peak,Math.abs(l),Math.abs(r));sumSq+=l*l+r*r;dc+=l+r;
+    corrNum+=l*r;lSq+=l*l;rSq+=r*r;const m=(l+r)/2,s=(l-r)/2;midSq+=m*m;sideSq+=s*s;}
+  const rms=Math.sqrt(sumSq/(2*n)),peakDb=peak>0?20*Math.log10(peak):-Infinity,rmsDb=rms>0?20*Math.log10(rms):-Infinity;
+  const correlation=(lSq>0&&rSq>0)?corrNum/Math.sqrt(lSq*rSq):1;
+  const width=(midSq+sideSq)>0?Math.sqrt(sideSq/(midSq+sideSq)):0; // side share 0..1
+  const monoRms=Math.sqrt(midSq/n),stereoRms=Math.sqrt((lSq+rSq)/(2*n));
+  const monoLossDb=stereoRms>0?20*Math.log10(Math.max(monoRms,1e-6)/stereoRms):0;
+  const loud=gatedLoudness([L,R],sr);
+  // Spectrum: averaged magnitude, 4096 FFT
+  const frame=4096,hop=4096,bins=frame/2,avg=new Float64Array(bins);let frames=0;
+  const mono=new Float32Array(n);for(let i=0;i<n;i++)mono[i]=(L[i]+R[i])/2;
+  for(let pos=0;pos+frame<=n;pos+=hop){const mag=fftMag(windowHann(mono.subarray(pos,pos+frame)));
+    for(let k=0;k<bins;k++)avg[k]+=mag[k];frames++;}
+  let centroid=0,tot=0;const bandEdges=[20,60,250,2000,6000,12000,20000],bandNames=["Sub 20–60","Bass 60–250","Low-mid 250–2k","Mid 2–6k","High 6–12k","Air 12–20k"],bands=new Array(6).fill(0);
+  let logSum=0,linSum=0,cnt=0;
+  for(let k=1;k<bins;k++){const hz=k*sr/frame,e=avg[k]*avg[k];centroid+=hz*e;tot+=e;
+    for(let b=0;b<6;b++)if(hz>=bandEdges[b]&&hz<bandEdges[b+1])bands[b]+=e;
+    if(hz>=20&&hz<=20000&&avg[k]>0){logSum+=Math.log(avg[k]);linSum+=avg[k];cnt++;}}
+  centroid=tot>0?centroid/tot:0;
+  const flatness=cnt?Math.exp(logSum/cnt)/(linSum/cnt):0;
+  let cum=0,roll85=0,roll95=0;
+  for(let k=1;k<bins;k++){cum+=avg[k]*avg[k];if(!roll85&&cum>=0.85*tot)roll85=k*sr/frame;if(!roll95&&cum>=0.95*tot){roll95=k*sr/frame;break;}}
+  const bandPct=bands.map(b=>tot>0?100*b/tot:0);
+  return{durationSec:n/sr,peakDb,rmsDb,crestDb:peakDb-rmsDb,dcOffset:dc/(2*n),
+    lufs:loud.lufs,lra:loud.lra,shortTermMax:loud.shortMax,truePeakDb:truePeakDb([L,R]),
+    correlation,width,monoLossDb,centroidHz:centroid,rolloff85Hz:roll85,rolloff95Hz:roll95,
+    spectralFlatness:flatness,bandNames,bandPct};
+}
+function chromaOfSegment(x,sr,tuningCents){
+  const frame=4096,hop=2048,chroma=new Float32Array(12),bass=new Float32Array(12);
+  const a4=440*Math.pow(2,(tuningCents||0)/1200);
+  for(let pos=0;pos+frame<=x.length;pos+=hop){
+    const mag=fftMag(windowHann(x.subarray(pos,pos+frame)));const binHz=sr/frame;
+    for(let k=2;k<mag.length;k++){const hz=k*binHz;if(hz<55||hz>5000)continue;
+      const midi=69+12*Math.log2(hz/a4),nn=Math.round(midi),err=Math.abs(midi-nn);
+      if(err>0.35)continue;const pc=((nn%12)+12)%12;const e=mag[k]*mag[k]*(1-err);
+      chroma[pc]+=e;if(hz<220)bass[pc]+=e;}}
+  const norm=a=>{const s=a.reduce((p,c)=>p+c,0)||1;return Array.from(a,v=>v/s);};
+  const raw=norm(chroma),clean=raw.slice();
+  for(let pc=0;pc<12;pc++){clean[pc]=Math.max(0,raw[pc]-0.35*raw[(pc+5)%12]-0.18*raw[(pc+8)%12]);}
+  return{chroma:norm(Float32Array.from(clean)),bass:norm(bass)};
+}
+function estimateChords(x,sr,tuningCents,bpm){
+  const names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const templates=[["",[0,4,7]],["m",[0,3,7]],["7",[0,4,7,10]],["maj7",[0,4,7,11]],["m7",[0,3,7,10]],["dim",[0,3,6]],["aug",[0,4,8]],["sus4",[0,5,7]],["sus2",[0,2,7]]];
+  const segSec=bpm>0?Math.max(1,240/bpm):2; // one bar of 4/4
+  const segN=Math.floor(sr*segSec),out=[];
+  for(let pos=0;pos+Math.floor(sr*0.5)<=x.length&&out.length<64;pos+=segN){
+    const seg=x.subarray(pos,Math.min(x.length,pos+segN));
+    let rms=0;for(let i=0;i<seg.length;i+=16)rms+=seg[i]*seg[i];rms=Math.sqrt(rms/Math.ceil(seg.length/16));
+    if(rms<0.003){out.push({t:pos/sr,chord:"—",conf:0});continue;}
+    const{chroma,bass}=chromaOfSegment(seg,sr,tuningCents);
+    let best=null;
+    for(let root=0;root<12;root++)for(const[suffix,iv]of templates){
+      let score=0;const inSet=new Set(iv.map(i=>(root+i)%12));
+      for(let pc=0;pc<12;pc++)score+=inSet.has(pc)?chroma[pc]:-0.55*chroma[pc];
+      score+=0.35*bass[root]-0.045*Math.max(0,iv.length-3); // bass root; penalise extensions
+      if(!best||score>best.score)best={score,chord:names[root]+suffix,root};}
+    out.push({t:pos/sr,chord:best.chord,conf:Math.max(0,Math.min(1,best.score))});}
+  // merge repeats
+  const merged=[];for(const c of out){const last=merged[merged.length-1];
+    if(last&&last.chord===c.chord)last.end=c.t+segSec;else merged.push({...c,end:c.t+segSec});}
+  return merged;
+}
+function estimateStructure(x,sr){
+  // novelty on 1 s RMS + spectral centroid proxy (zero-crossing), segment boundaries at novelty peaks
+  const sec=Math.floor(sr),feats=[];
+  for(let pos=0;pos+sec<=x.length;pos+=sec){let s=0,zc=0;
+    for(let i=pos;i<pos+sec;i++){s+=x[i]*x[i];if(i>pos&&(x[i]>=0)!==(x[i-1]>=0))zc++;}
+    feats.push([Math.sqrt(s/sec),zc/sec]);}
+  if(feats.length<8)return{segments:feats.length?[{t:0,label:"Full track"}]:[],boundaries:[]};
+  const nov=feats.map((f,i)=>{if(i<2||i>=feats.length-2)return 0;
+    const a=[(feats[i-2][0]+feats[i-1][0])/2,(feats[i-2][1]+feats[i-1][1])/2];
+    const b=[(feats[i][0]+feats[i+1][0])/2,(feats[i][1]+feats[i+1][1])/2];
+    return Math.abs(Math.log((b[0]+1e-6)/(a[0]+1e-6)))+Math.abs(b[1]-a[1])/4000;});
+  const mean=nov.reduce((a,b)=>a+b,0)/nov.length;
+  const sd=Math.sqrt(nov.reduce((a,b)=>a+(b-mean)*(b-mean),0)/nov.length);
+  const bounds=[];let last=-10;
+  for(let i=2;i<nov.length-2;i++)if(nov[i]>mean+1.1*sd&&nov[i]>=nov[i-1]&&nov[i]>=nov[i+1]&&i-last>=6){bounds.push(i);last=i;}
+  const starts=[0,...bounds];const labels=["Intro","Section","Section","Section","Section","Section","Section","Outro"];
+  const segments=starts.map((t,i)=>({t,label:i===0?"Intro":(i===starts.length-1&&starts.length>2?"Outro":"Section "+i)}));
+  return{segments,boundaries:bounds};
+}
+
+function renderPro(row){
+  const el2=document.getElementById("proPanel"); if(!el2||!row.raw.pro)return;
+  const p=row.raw.pro, f=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
+  const cells=[
+    ["Integrated loudness",f(p.lufs)+" LUFS"],["True peak",f(p.truePeakDb,2)+" dBTP"],
+    ["Sample peak",f(p.peakDb,2)+" dBFS"],["RMS",f(p.rmsDb)+" dBFS"],["Crest factor",f(p.crestDb)+" dB"],
+    ["Loudness range",p.lra==null?"—":f(p.lra)+" LU"],["Short-term max",f(p.shortTermMax)+" LUFS"],
+    ["Duration",f(p.durationSec,1)+" s"],["Stereo correlation",f(p.correlation,3)],
+    ["Stereo width (side share)",f(p.width,3)],["Mono fold-down",f(p.monoLossDb,2)+" dB"],
+    ["Spectral centroid",Math.round(p.centroidHz)+" Hz"],["Rolloff 85%",Math.round(p.rolloff85Hz)+" Hz"],
+    ["Rolloff 95%",Math.round(p.rolloff95Hz)+" Hz"],["Spectral flatness",f(p.spectralFlatness,3)],
+    ["DC offset",p.dcOffset.toExponential(2)],["Analysis time",row.raw.analysisMs+" ms"]];
+  let h="<h2 class=\"aa-h2\">Professional measurements</h2><div class=\"aa-summary\">"+
+    cells.map(c=>`<div class="aa-chip"><span class="aa-k">${c[0]}</span><span class="aa-v">${c[1]}</span></div>`).join("")+"</div>";
+  h+="<p class=\"aa-tiny\">Band energy: "+p.bandNames.map((b,i)=>`${b} ${p.bandPct[i].toFixed(1)}%`).join(" · ")+"</p>";
+  const ch=row.raw.chords.filter(c=>c.chord!=="—");
+  if(ch.length)h+="<p class=\"aa-tiny\">Chords (per bar, estimate): "+ch.slice(0,32).map(c=>`${c.chord} @${c.t.toFixed(0)}s`).join(" → ")+"</p>";
+  const seg=row.raw.structure.segments;
+  if(seg.length>1)h+="<p class=\"aa-tiny\">Structure estimate: "+seg.map(s2=>`${s2.label} @${s2.t}s`).join(" · ")+"</p>";
+  h+="<p class=\"aa-tiny\">Loudness: ITU-R BS.1770 K-weighted gated measurement over the complete file. True peak: 4× inter-sample estimate. Key/BPM use the full track up to 240 s, then three distributed windows. Chords and structure are estimates with stated confidence in the JSON row.</p>";
+  el2.innerHTML=h; el2.classList.remove("hidden");
 }
 
 })();

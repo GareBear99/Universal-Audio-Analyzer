@@ -30,8 +30,12 @@ Drop audio files in and get BPM (with half/double alt), key and mode, Camelot co
 
 ## More from TizWildin Entertainment
 
-- GlueMaid Lite — free zero-latency bus glue: https://garebear99.github.io/GlueMaid/
-- SpaceMaid — free zero-latency spatial reverb: https://garebear99.github.io/SpaceMaid/
+- [Voxel Audio](https://garebear99.github.io/Voxel_Audio/) — local audio visualizer and export tool ([source](https://github.com/GareBear99/Voxel_Audio))
+- [BannerBass](https://garebear99.github.io/BannerBass/) — static banner maker for music releases ([source](https://github.com/GareBear99/BannerBass))
+- [MasterMaid](https://garebear99.github.io/MasterMaid/) — deterministic auto-mastering in your browser
+- [GlueMaid Lite](https://garebear99.github.io/GlueMaid/) — free zero-latency bus glue compressor
+- [SpaceMaid](https://garebear99.github.io/SpaceMaid/) — free zero-latency spatial reverb for macOS
+- [TizWildin Entertainment HUB](https://garebear99.github.io/TizWildinEntertainmentHUB/) — plugins, music and tools
 - Support: https://buymeacoffee.com/garebear99
 
 ## Licence
